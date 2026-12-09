@@ -1,0 +1,21 @@
+{
+    "name": "daryl-peterson/librenms-csr-alerts",
+    "description": "LibreNMS dashboard widget for open alert totals by location",
+    "type": "library",
+    "version": "0.1.0",
+    "require": {
+        "php": "^8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "DRP\\CsrAlerts\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "DRP\\CsrAlerts\\PluginProvider"
+            ]
+        }
+    }
+}
