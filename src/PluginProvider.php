@@ -6,12 +6,20 @@ use Illuminate\Support\ServiceProvider;
 use LibreNMS\Interfaces\Plugins\Hooks\SettingsHook;
 use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
 
-final class PluginProvider extends ServiceProvider
-{
+/**
+ * CSR Alerts Plugin Provider
+ *
+ * @package     librenms-csr-alerts
+ * @author      Daryl Peterson <daryl.peterson@gmail.com>
+ * @copyright   Copyright (c) 2026, Daryl Peterson
+ * @license     https://opensource.org MIT License
+ * @link        https://github.com/daryl-peterson/
+ * @since       0.0.1
+ */
+final class PluginProvider extends ServiceProvider {
     public const NAME = 'csr-alerts';
 
-    public function boot(PluginManagerInterface $plugins): void
-    {
+    public function boot(PluginManagerInterface $plugins): void {
         $plugins->publishHook(self::NAME, SettingsHook::class, PluginSettings::class);
 
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'csr-alerts');

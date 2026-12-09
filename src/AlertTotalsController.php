@@ -5,28 +5,45 @@ namespace DRP\CsrAlerts;
 use App\Http\Controllers\Widgets\WidgetController;
 use App\Models\Alert;
 use App\Models\AlertFault;
-use App\Models\Device;
 use App\Models\Location;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use LibreNMS\Enum\AlertState;
 use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
 
-final class AlertTotalsController extends WidgetController
-{
+/**
+ * Alert Totals Controller
+ *
+ * @package     librenms-csr-alerts
+ * @author      Daryl Peterson <daryl.peterson@gmail.com>
+ * @copyright   Copyright (c) 2026, Daryl Peterson
+ * @license     https://opensource.org MIT License
+ * @link        https://github.com/daryl-peterson/
+ * @since       0.0.1
+ */
+final class AlertTotalsController extends WidgetController {
     protected string $name = 'csr-alert-totals';
 
-    public function __construct(private readonly PluginManagerInterface $plugins)
-    {
+    public function __construct(private readonly PluginManagerInterface $plugins) {
     }
 
-    public function getTitle(): string
-    {
+    /**
+     * Get the title of the widget.
+     *
+     * @return string
+     */
+    public function getTitle(): string {
         return __('Alert Totals by Location');
     }
 
-    public function getView(Request $request): View|string
-    {
+    /**
+     * Get the view for the widget.
+     *
+     * @param Request $request
+     * @return View|string
+     */
+    public function getView(Request $request): View|string {
         $this->authorize('viewAny', Alert::class);
 
         if (! $this->plugins->pluginEnabled(PluginProvider::NAME)) {
@@ -40,36 +57,26 @@ final class AlertTotalsController extends WidgetController
             ->hasAccess($user)
             ->where('alert_faults.state', '<>', AlertState::RECOVERED)
             ->join('devices', 'alert_faults.device_id', '=', 'devices.device_id')
-            ->leftJoin('locations', 'devices.location_id', '=', 'locations.id')
-            ->select('locations.id as location_id')
+            ->whereNotNull('devices.location_id')
+            ->select('devices.location_id')
             ->selectRaw('COUNT(*) AS total')
-            ->groupBy('locations.id')
+            ->groupBy('devices.location_id')
             ->toBase()
-            ->get()
-            ->pluck('total', fn (object $row) => $row->location_id ?? '');
+            ->pluck('total', 'location_id');
 
-        $locations = Location::hasAccess($user)
+        $locations = Location::query()
+            ->whereHas('devices', fn(Builder $devices) => $devices->hasAccess($user))
             ->orderBy('location')
             ->orderBy('id')
             ->get(['id', 'location'])
-            ->map(fn (Location $location) => [
+            ->map(fn(Location $location) => [
+                'id' => $location->id,
                 'name' => $location->location,
                 'total' => (int) $alertCounts->get($location->id, 0),
-                'filter' => ['eq' => $location->id],
             ]);
-
-        $unassignedCount = (int) $alertCounts->get('', 0);
-        if ($unassignedCount > 0 || Device::hasAccess($user)->whereNull('location_id')->exists()) {
-            $locations->push([
-                'name' => __('Unassigned'),
-                'total' => $unassignedCount,
-                'filter' => ['is_empty' => 1],
-            ]);
-        }
 
         return view('csr-alerts::totals', [
             'locations' => $locations,
-            'total' => $locations->sum('total'),
         ]);
     }
 }
