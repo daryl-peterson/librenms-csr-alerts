@@ -5,6 +5,8 @@ namespace DRP\CsrAlerts;
 use App\Http\Controllers\Widgets\WidgetController;
 use App\Models\Alert;
 use App\Models\AlertFault;
+use App\Models\Device;
+use App\Models\Location;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use LibreNMS\Enum\AlertState;
@@ -31,20 +33,39 @@ final class AlertTotalsController extends WidgetController
             return e(__('CSR Alerts is disabled in Plugin Admin.'));
         }
 
-        $locations = AlertFault::query()
+        $user = $request->user();
+        $alertCounts = AlertFault::query()
             ->open()
             ->onEnabledDevicesAndRules()
-            ->hasAccess($request->user())
+            ->hasAccess($user)
             ->where('alert_faults.state', '<>', AlertState::RECOVERED)
             ->join('devices', 'alert_faults.device_id', '=', 'devices.device_id')
             ->leftJoin('locations', 'devices.location_id', '=', 'locations.id')
-            ->select('locations.location as name')
+            ->select('locations.id as location_id')
             ->selectRaw('COUNT(*) AS total')
-            ->groupBy('locations.id', 'locations.location')
-            ->orderByDesc('total')
-            ->orderBy('locations.location')
+            ->groupBy('locations.id')
             ->toBase()
-            ->get();
+            ->get()
+            ->pluck('total', fn (object $row) => $row->location_id ?? '');
+
+        $locations = Location::hasAccess($user)
+            ->orderBy('location')
+            ->orderBy('id')
+            ->get(['id', 'location'])
+            ->map(fn (Location $location) => [
+                'name' => $location->location,
+                'total' => (int) $alertCounts->get($location->id, 0),
+                'filter' => ['eq' => $location->id],
+            ]);
+
+        $unassignedCount = (int) $alertCounts->get('', 0);
+        if ($unassignedCount > 0 || Device::hasAccess($user)->whereNull('location_id')->exists()) {
+            $locations->push([
+                'name' => __('Unassigned'),
+                'total' => $unassignedCount,
+                'filter' => ['is_empty' => 1],
+            ]);
+        }
 
         return view('csr-alerts::totals', [
             'locations' => $locations,
