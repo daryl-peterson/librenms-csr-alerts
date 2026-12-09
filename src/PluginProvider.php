@@ -8,7 +8,7 @@ use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
 
 final class PluginProvider extends ServiceProvider
 {
-    public const NAME = 'librenms-csr-alerts';
+    public const NAME = 'csr-alerts';
 
     public function boot(PluginManagerInterface $plugins): void
     {

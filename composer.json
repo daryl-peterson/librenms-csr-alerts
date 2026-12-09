@@ -2,7 +2,24 @@
     "name": "daryl-peterson/librenms-csr-alerts",
     "description": "LibreNMS dashboard widget for open alert totals by location",
     "type": "library",
+    "homepage": "https://github.com/daryl-peterson/librenms-csr-alerts",
+    "authors": [
+        {
+            "name": "Daryl Peterson",
+            "homepage": "https://github.com/daryl-peterson"
+        }
+    ],
     "version": "0.1.0",
+    "funding": [
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/daryl-peterson"
+        },
+        {
+            "type": "other",
+            "url": "https://buymeacoffee.com/daryl.peterson"
+        }
+    ],
     "require": {
         "php": "^8.4",
         "librenms/plugin-interfaces": "^1.0"
