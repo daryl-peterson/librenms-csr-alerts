@@ -20,6 +20,8 @@ The Composer path repository creates the live source symlink under `/opt/librenm
 
 ## Use the widget
 
+In LibreNMS, open **Plugins → Plugin Admin** to check that `librenms-csr-alerts` is enabled. The plugin is enabled by default. An existing widget stops showing totals while the plugin is disabled.
+
 In LibreNMS, open the CSR dashboard and choose **Edit Dashboard → Add Widgets → Alert Totals by Location**. Resize it to fit the display. The screen should use a signed-in account with permission to view the relevant devices and alerts.
 
 ## Remove

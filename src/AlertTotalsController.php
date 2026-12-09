@@ -8,19 +8,28 @@ use App\Models\AlertFault;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use LibreNMS\Enum\AlertState;
+use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
 
 final class AlertTotalsController extends WidgetController
 {
     protected string $name = 'csr-alert-totals';
+
+    public function __construct(private readonly PluginManagerInterface $plugins)
+    {
+    }
 
     public function getTitle(): string
     {
         return __('Alert Totals by Location');
     }
 
-    public function getView(Request $request): View
+    public function getView(Request $request): View|string
     {
         $this->authorize('viewAny', Alert::class);
+
+        if (! $this->plugins->pluginEnabled(PluginProvider::NAME)) {
+            return e(__('CSR Alerts is disabled in Plugin Admin.'));
+        }
 
         $locations = AlertFault::query()
             ->open()
