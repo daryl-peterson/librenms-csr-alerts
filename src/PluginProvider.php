@@ -19,7 +19,7 @@ use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
  */
 final class PluginProvider extends ServiceProvider {
     public const NAME = 'csr-alerts';
-    public const VERSION = '0.2.2';
+    public const VERSION = '0.3.0';
 
     /**
      * Boot the plugin.
@@ -31,6 +31,7 @@ final class PluginProvider extends ServiceProvider {
         $plugins->publishHook(self::NAME, MenuEntryHook::class, PluginMenu::class);
         $plugins->publishHook(self::NAME, SettingsHook::class, PluginSettings::class);
 
+        $this->loadMigrationsFrom(__DIR__ . "/../database/migrations");
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'csr-alerts');
         $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
     }

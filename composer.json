@@ -24,6 +24,17 @@
         "php": "^8.4",
         "librenms/plugin-interfaces": "^1.0"
     },
+    "require-dev": {
+        "ext-pdo_sqlite": "*",
+        "phpunit/phpunit": "^12.5"
+    },
+    "scripts": {
+        "test": "phpunit",
+        "coverage": [
+            "@php -d pcov.directory=. vendor/bin/phpunit --coverage-text --coverage-clover .coverage/clover.xml",
+            "@php scripts/check-coverage.php"
+        ]
+    },
     "autoload": {
         "psr-4": {
             "DRP\\CsrAlerts\\": "src/"

@@ -3,7 +3,7 @@
         <div class="col-xs-12 col-lg-6">
             <section class="panel panel-default" aria-labelledby="csr-alerts-settings-title">
                 <div class="panel-heading" style="padding: 14px 22px;">
-                    <h1 id="csr-alerts-settings-title" class="panel-title"><strong>{{ __('CSR Alerts') }}</strong> » {{ __('Plugin') }}</h1>
+                    <div id="csr-alerts-settings-title">@include("csr-alerts::navigation")</div>
                 </div>
                 <div class="panel-body">
                     <div style="display: flex; align-items: flex-start; gap: 15px; flex-wrap: wrap; margin-bottom: 16px;">
