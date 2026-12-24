@@ -24,6 +24,8 @@
                         </div>
                     </div>
                     <ul class="list-inline">
+                        <li><a href="https://daryl-peterson.github.io/librenms-csr-alerts/" target="_blank" rel="noopener noreferrer">{{ __('Project homepage') }}</a></li>
+                        <li><a href="https://daryl-peterson.github.io/librenms-csr-alerts/guide.html" target="_blank" rel="noopener noreferrer">{{ __('Setup guide') }}</a></li>
                         <li><a href="{{ $sourceUrl }}">{{ __('Source on GitHub') }}</a></li>
                         <li><a href="{{ $sponsorUrl }}">{{ __('GitHub Sponsors') }}</a></li>
                     </ul>

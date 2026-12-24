@@ -82,7 +82,7 @@
   </header>
   <main class="wrap reading">
     <h1>CSR Alerts setup guide</h1>
-    <p class="muted">LibreNMS · v0.3.2</p>
+    <p class="muted">LibreNMS · v0.3.3</p>
     <p>Administrators can start with installation and database setup. If the plugin is already enabled, jump to the dashboard or bulletin instructions.</p>
     <nav class="contents" aria-label="On this page">
       <a href="#install-or-upgrade">Install or upgrade</a>
@@ -96,7 +96,7 @@
       <a href="#screen-shots">Screen Shots</a>
     </nav>
 <h2 id="install-or-upgrade">Install or upgrade</h2>
-<p>Version 0.3.2 defaults to <code>librenms_plugin_db</code>, the <strong>existing shared plugin database</strong> used by Device Backups. CSR Alerts owns two tables there, <code>csr_outages</code> and <code>csr_alerts_migrations</code>. Location totals still read LibreNMS data. Device Backups does not need to be installed.</p>
+<p>Version 0.3.3 defaults to <code>librenms_plugin_db</code>, the <strong>existing shared plugin database</strong> used by Device Backups. CSR Alerts owns two tables there, <code>csr_outages</code> and <code>csr_alerts_migrations</code>. Location totals still read LibreNMS data. Device Backups does not need to be installed.</p>
 <h3 id="requirements">Requirements</h3>
 <ul>
 <li>PHP 8.4 or later in the 8.x series, PDO MySQL and <code>librenms/plugin-interfaces</code> 1.x.</li>
@@ -105,9 +105,9 @@
 <li>Run commands as the LibreNMS service account. Adjust <code>/opt/librenms</code> for your installation.</li>
 </ul>
 <h3 id="first-install-or-upgrade-from-02x-or-030">First install or upgrade from 0.2.x or 0.3.0</h3>
-<p>Back up both databases and pause bulletin edits during the upgrade. Confirm <a href="https://packagist.org/packages/daryl-peterson/librenms-csr-alerts">Packagist</a> lists v0.3.2 or a later compatible release. Earlier versions do not have the new upgrade command.</p>
+<p>Back up both databases and pause bulletin edits during the upgrade. Confirm <a href="https://packagist.org/packages/daryl-peterson/librenms-csr-alerts">Packagist</a> lists v0.3.3 or a later compatible release. Earlier versions do not have the new upgrade command.</p>
 <pre class="bash"><code>cd /opt/librenms
-./lnms plugin:add daryl-peterson/librenms-csr-alerts &#39;^0.3.2&#39; &amp;&amp; ./lnms route:clear</code></pre>
+./lnms plugin:add daryl-peterson/librenms-csr-alerts &#39;^0.3.3&#39; &amp;&amp; ./lnms route:clear</code></pre>
 <p>Confirm <code>csr-alerts</code> is enabled under <strong>Plugins → Plugin Admin</strong>. Open <strong>Plugins → CSR Alerts → Plugin → Plugin database</strong> as a plugin administrator.</p>
 <ol type="1">
 <li>Check <strong>Database authentication</strong>. If no saved login or <code>PLUGIN_DB_DATABASE</code> override is present, the database name defaults to <code>librenms_plugin_db</code>. CSR Alerts reads <code>PLUGIN_DB_HOST</code>, <code>PLUGIN_DB_PORT</code>, <code>PLUGIN_DB_DATABASE</code>, <code>PLUGIN_DB_USERNAME</code> and <code>PLUGIN_DB_PASSWORD</code> from the LibreNMS environment. It does not copy credentials saved in Device Backups.</li>

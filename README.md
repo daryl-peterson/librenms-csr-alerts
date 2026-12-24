@@ -1,8 +1,10 @@
-# LibreNMS CSR Alerts v0.3.2
+# LibreNMS CSR Alerts v0.3.3
 
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/daryl-peterson) [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/daryl.peterson)
 
 CSR Alerts gives customer service teams a dashboard for answering two questions. Which areas have open alerts? What can we tell customers about a known outage?
+
+[Project homepage](https://daryl-peterson.github.io/librenms-csr-alerts/) · [Setup guide](https://daryl-peterson.github.io/librenms-csr-alerts/guide.html)
 
 | Dashboard widget | What it shows | Who can see it |
 | --- | --- | --- |
@@ -13,7 +15,7 @@ CSR Alerts gives customer service teams a dashboard for answering two questions.
 
 ## Install or upgrade
 
-Version 0.3.2 defaults to `librenms_plugin_db`, the **existing shared plugin database** used by Device Backups. CSR Alerts owns two tables there, `csr_outages` and `csr_alerts_migrations`. Location totals still read LibreNMS data. Device Backups does not need to be installed.
+Version 0.3.3 defaults to `librenms_plugin_db`, the **existing shared plugin database** used by Device Backups. CSR Alerts owns two tables there, `csr_outages` and `csr_alerts_migrations`. Location totals still read LibreNMS data. Device Backups does not need to be installed.
 
 ### Requirements
 
@@ -24,11 +26,11 @@ Version 0.3.2 defaults to `librenms_plugin_db`, the **existing shared plugin dat
 
 ### First install or upgrade from 0.2.x or 0.3.0
 
-Back up both databases and pause bulletin edits during the upgrade. Confirm [Packagist](https://packagist.org/packages/daryl-peterson/librenms-csr-alerts) lists v0.3.2 or a later compatible release. Earlier versions do not have the new upgrade command.
+Back up both databases and pause bulletin edits during the upgrade. Confirm [Packagist](https://packagist.org/packages/daryl-peterson/librenms-csr-alerts) lists v0.3.3 or a later compatible release. Earlier versions do not have the new upgrade command.
 
 ```bash
 cd /opt/librenms
-./lnms plugin:add daryl-peterson/librenms-csr-alerts '^0.3.2' && ./lnms route:clear
+./lnms plugin:add daryl-peterson/librenms-csr-alerts '^0.3.3' && ./lnms route:clear
 ```
 
 Confirm `csr-alerts` is enabled under **Plugins → Plugin Admin**. Open **Plugins → CSR Alerts → Plugin → Plugin database** as a plugin administrator.
