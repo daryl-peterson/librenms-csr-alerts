@@ -1,6 +1,6 @@
 # LibreNMS CSR Alerts
 
-**Alert Totals by Location** shows an alphabetized button for each location with at least one device the viewer can access. Each label starts with the number of open alerts, followed by the location name. Green buttons indicate zero open alerts, and red buttons indicate one or more. Select a button to open the LibreNMS alerts page filtered to that location. The widget refreshes every 60 seconds by default. Use the widget settings to change the interval.
+**Alert Totals by Location** shows an alphabetized button for each city and state with at least one device the viewer can access. Each label starts with the number of open alerts, followed by the location name. Green buttons indicate zero open alerts, and red buttons indicate one or more. Select a button to open the LibreNMS alerts page filtered to all accessible locations in that group. ZIP codes and site details after the state are ignored. Unrecognized locations keep their original labels. The widget refreshes every 60 seconds by default. Use the widget settings to change the interval.
 
 It counts one per open fault, including acknowledged faults that are still open. Recovered faults and faults on disabled devices or rules are excluded. If a rule reports several affected entities, each open fault contributes to the total. Devices without an assigned location are omitted.
 

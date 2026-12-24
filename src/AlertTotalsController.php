@@ -69,11 +69,18 @@ final class AlertTotalsController extends WidgetController {
             ->orderBy('location')
             ->orderBy('id')
             ->get(['id', 'location'])
-            ->map(fn(Location $location) => [
-                'id' => $location->id,
-                'name' => $location->location,
-                'total' => (int) $alertCounts->get($location->id, 0),
-            ]);
+            ->toBase()
+            ->groupBy(fn(Location $location) => CityState::label($location->location))
+            ->map(function ($sites, $name) use ($alertCounts) {
+                $ids = $sites->pluck('id');
+
+                return [
+                    'name' => $name,
+                    'total' => $ids->sum(fn($id) => (int) $alertCounts->get($id, 0)),
+                    'filter' => $ids->count() === 1 ? ['eq' => $ids->first()] : ['in' => $ids->implode(',')],
+                ];
+            })
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
 
         return view('csr-alerts::totals', [
             'locations' => $locations,
