@@ -19,7 +19,7 @@ use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
  */
 final class PluginProvider extends ServiceProvider {
     public const NAME = 'csr-alerts';
-    public const VERSION = '0.2.1';
+    public const VERSION = '0.2.2';
 
     /**
      * Boot the plugin.

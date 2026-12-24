@@ -1,4 +1,4 @@
-# LibreNMS CSR Alerts v0.2.1
+# LibreNMS CSR Alerts v0.2.2
 
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/daryl-peterson) [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/daryl.peterson)
 
@@ -8,19 +8,19 @@ Under **Plugins → CSR Alerts → Device dependencies**, both options default t
 
 It counts one per open fault, including acknowledged faults that are still open. Recovered faults and faults on disabled devices or rules are excluded. If a rule reports several affected entities, each open fault contributes to the total. Devices without an assigned location are omitted.
 
-## Install in the local development checkout
+## Install from Packagist
 
-This package targets the LibreNMS 26.11 development checkout with the `alert_faults` model. Run these commands as the account that owns and updates LibreNMS.
+[CSR Alerts on Packagist](https://packagist.org/packages/daryl-peterson/librenms-csr-alerts) requires PHP 8.4 or later in the 8.x series and LibreNMS plugin interfaces 1.x. The widget targets LibreNMS 26.11 with the AlertFault model and its unreachable filter.
+
+Run these commands as the account that owns and updates LibreNMS. Adjust the installation directory if needed.
 
 ```bash
 cd /opt/librenms
-composer config --global --json repositories.librenms-csr-alerts \
-  '{"type":"path","url":"/home/daryl/Dropbox/Websites/librenms-csr-alerts","only":["daryl-peterson/librenms-csr-alerts"],"options":{"symlink":true}}'
-./lnms plugin:add daryl-peterson/librenms-csr-alerts dev-main
+./lnms plugin:add daryl-peterson/librenms-csr-alerts
 ./lnms route:clear
 ```
 
-The Composer path repository creates the live source symlink under `/opt/librenms/vendor/daryl-peterson/`. The global repository entry lets LibreNMS find this local package when it reinstalls plugins during updates. The LibreNMS PHP process needs read access to the project and traversal access to its parent directories.
+LibreNMS uses Composer to select a compatible release. No Git checkout or custom Composer repository is needed. To pin version 0.2.2, append `0.2.2` to the `plugin:add` command.
 
 ## Use the widget
 
@@ -35,8 +35,24 @@ Remove the widget from any dashboards that use it. Then run:
 ```bash
 cd /opt/librenms
 ./lnms plugin:remove daryl-peterson/librenms-csr-alerts
-composer config --global --unset repositories.librenms-csr-alerts
 ./lnms route:clear
+```
+
+## Local development
+
+Use this alternative installation only when working on the plugin source. Run it from the root of a local CSR Alerts checkout on the `main` branch. The LibreNMS PHP process needs read access to the checkout and traversal access to its parent directories.
+
+```bash
+composer config --global repositories.librenms-csr-alerts path "$PWD"
+cd /opt/librenms
+./lnms plugin:add daryl-peterson/librenms-csr-alerts dev-main
+./lnms route:clear
+```
+
+Composer normally symlinks the checkout into the LibreNMS vendor directory. The path repository applies to all Composer projects for this account. To switch back to Packagist, follow the removal steps above, then remove the local repository override before installing from Packagist again.
+
+```bash
+composer config --global --unset repositories.librenms-csr-alerts
 ```
 
 ## Support
