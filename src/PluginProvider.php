@@ -21,6 +21,12 @@ final class PluginProvider extends ServiceProvider {
     public const NAME = 'csr-alerts';
     public const VERSION = '0.2.1';
 
+    /**
+     * Boot the plugin.
+     *
+     * @param PluginManagerInterface $plugins
+     * @return void
+     */
     public function boot(PluginManagerInterface $plugins): void {
         $plugins->publishHook(self::NAME, MenuEntryHook::class, PluginMenu::class);
         $plugins->publishHook(self::NAME, SettingsHook::class, PluginSettings::class);
