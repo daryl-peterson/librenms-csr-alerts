@@ -82,7 +82,7 @@
   </header>
   <main class="wrap reading">
     <h1>CSR Alerts setup guide</h1>
-    <p class="muted">LibreNMS · v0.3.3</p>
+    <p class="muted">LibreNMS · v0.3.4</p>
     <p>Administrators can start with installation and database setup. If the plugin is already enabled, jump to the dashboard or bulletin instructions.</p>
     <nav class="contents" aria-label="On this page">
       <a href="#install-or-upgrade">Install or upgrade</a>
@@ -96,7 +96,7 @@
       <a href="#screen-shots">Screen Shots</a>
     </nav>
 <h2 id="install-or-upgrade">Install or upgrade</h2>
-<p>Version 0.3.3 defaults to <code>librenms_plugin_db</code>, the <strong>existing shared plugin database</strong> used by Device Backups. CSR Alerts owns two tables there, <code>csr_outages</code> and <code>csr_alerts_migrations</code>. Location totals still read LibreNMS data. Device Backups does not need to be installed.</p>
+<p>Version 0.3.4 defaults to <code>librenms_plugin_db</code>, the <strong>existing shared plugin database</strong> used by Device Backups. CSR Alerts owns two tables there, <code>csr_outages</code> and <code>csr_alerts_migrations</code>. Location totals still read LibreNMS data. Device Backups does not need to be installed.</p>
 <h3 id="requirements">Requirements</h3>
 <ul>
 <li>PHP 8.4 or later in the 8.x series, PDO MySQL and <code>librenms/plugin-interfaces</code> 1.x.</li>
@@ -105,12 +105,12 @@
 <li>Run commands as the LibreNMS service account. Adjust <code>/opt/librenms</code> for your installation.</li>
 </ul>
 <h3 id="first-install-or-upgrade-from-02x-or-030">First install or upgrade from 0.2.x or 0.3.0</h3>
-<p>Back up both databases and pause bulletin edits during the upgrade. Confirm <a href="https://packagist.org/packages/daryl-peterson/librenms-csr-alerts">Packagist</a> lists v0.3.3 or a later compatible release. Earlier versions do not have the new upgrade command.</p>
+<p>Back up both databases and pause bulletin edits during the upgrade. Confirm <a href="https://packagist.org/packages/daryl-peterson/librenms-csr-alerts">Packagist</a> lists v0.3.4 or a later compatible release. Earlier versions do not have the new upgrade command.</p>
 <pre class="bash"><code>cd /opt/librenms
-./lnms plugin:add daryl-peterson/librenms-csr-alerts &#39;^0.3.3&#39; &amp;&amp; ./lnms route:clear</code></pre>
-<p>Confirm <code>csr-alerts</code> is enabled under <strong>Plugins → Plugin Admin</strong>. Open <strong>Plugins → CSR Alerts → Plugin → Plugin database</strong> as a plugin administrator.</p>
+./lnms plugin:add daryl-peterson/librenms-csr-alerts &#39;^0.3.4&#39; &amp;&amp; ./lnms route:clear</code></pre>
+<p>Confirm <code>csr-alerts</code> is enabled under <strong>Plugins → Plugin Admin</strong>. Open <strong>Plugins → CSR Alerts → Settings</strong> as a plugin administrator. The Plugin tab shows the author and version. Settings contains database and device dependency controls.</p>
 <ol type="1">
-<li>Check <strong>Database authentication</strong>. If no saved login or <code>PLUGIN_DB_DATABASE</code> override is present, the database name defaults to <code>librenms_plugin_db</code>. CSR Alerts reads <code>PLUGIN_DB_HOST</code>, <code>PLUGIN_DB_PORT</code>, <code>PLUGIN_DB_DATABASE</code>, <code>PLUGIN_DB_USERNAME</code> and <code>PLUGIN_DB_PASSWORD</code> from the LibreNMS environment. It does not copy credentials saved in Device Backups.</li>
+<li>Check <strong>Database Settings</strong>. If no saved login or <code>PLUGIN_DB_DATABASE</code> override is present, the database name defaults to <code>librenms_plugin_db</code>. CSR Alerts reads <code>PLUGIN_DB_HOST</code>, <code>PLUGIN_DB_PORT</code>, <code>PLUGIN_DB_DATABASE</code>, <code>PLUGIN_DB_USERNAME</code> and <code>PLUGIN_DB_PASSWORD</code> from the LibreNMS environment. It does not copy credentials saved in Device Backups.</li>
 <li>To use a separate login, enter the shared host, port, database name, CSR Alerts username and password. Select <strong>Test and Save Settings</strong>. A failed connection leaves the previous login unchanged. Saved connection details are encrypted with the LibreNMS application key. Keep that key backed up. Use HTTPS when submitting credentials.</li>
 <li>Select <strong>Test Migrations</strong>. This checks connectivity, migration history and table structure without changing the schema or copying records. It cannot prove the account has permission to create tables.</li>
 <li>If prompted, select <strong>Run Database Upgrade</strong>. This applies only pending CSR Alerts migrations. Test again to confirm the database is up to date. The upgrade button disappears when the check passes.</li>
@@ -191,7 +191,7 @@
 <p>Each open fault counts separately, including acknowledged faults. A single rule can contribute several faults. Recovered faults and faults on disabled devices or disabled rules are excluded.</p>
 <h3 id="device-dependencies">Device dependencies</h3>
 <p>Configure parent relationships under <strong>Devices → Device Dependencies</strong>. A child is unreachable when all its configured parents are down. If any parent is up, or the device has no parents, the dependency filter keeps its faults.</p>
-<p>Under <strong>Plugins → CSR Alerts → Plugin</strong>, both settings default to enabled.</p>
+<p>Under <strong>Plugins → CSR Alerts → Settings</strong>, both settings default to enabled.</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -230,7 +230,7 @@
 </tr>
 <tr>
 <td>The widget requests an upgrade</td>
-<td>Open <strong>Plugin database → Test Migrations</strong>. Confirm the selected database before using <strong>Run Database Upgrade</strong>.</td>
+<td>Open <strong>Settings → Test Migrations</strong>. Confirm the selected database before using <strong>Run Database Upgrade</strong>.</td>
 </tr>
 <tr>
 <td>Database connection fails</td>

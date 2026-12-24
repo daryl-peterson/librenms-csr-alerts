@@ -1,4 +1,4 @@
-# LibreNMS CSR Alerts v0.3.3
+# LibreNMS CSR Alerts v0.3.4
 
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/daryl-peterson) [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/daryl.peterson)
 
@@ -15,7 +15,7 @@ CSR Alerts gives customer service teams a dashboard for answering two questions.
 
 ## Install or upgrade
 
-Version 0.3.3 defaults to `librenms_plugin_db`, the **existing shared plugin database** used by Device Backups. CSR Alerts owns two tables there, `csr_outages` and `csr_alerts_migrations`. Location totals still read LibreNMS data. Device Backups does not need to be installed.
+Version 0.3.4 defaults to `librenms_plugin_db`, the **existing shared plugin database** used by Device Backups. CSR Alerts owns two tables there, `csr_outages` and `csr_alerts_migrations`. Location totals still read LibreNMS data. Device Backups does not need to be installed.
 
 ### Requirements
 
@@ -26,16 +26,16 @@ Version 0.3.3 defaults to `librenms_plugin_db`, the **existing shared plugin dat
 
 ### First install or upgrade from 0.2.x or 0.3.0
 
-Back up both databases and pause bulletin edits during the upgrade. Confirm [Packagist](https://packagist.org/packages/daryl-peterson/librenms-csr-alerts) lists v0.3.3 or a later compatible release. Earlier versions do not have the new upgrade command.
+Back up both databases and pause bulletin edits during the upgrade. Confirm [Packagist](https://packagist.org/packages/daryl-peterson/librenms-csr-alerts) lists v0.3.4 or a later compatible release. Earlier versions do not have the new upgrade command.
 
 ```bash
 cd /opt/librenms
-./lnms plugin:add daryl-peterson/librenms-csr-alerts '^0.3.3' && ./lnms route:clear
+./lnms plugin:add daryl-peterson/librenms-csr-alerts '^0.3.4' && ./lnms route:clear
 ```
 
-Confirm `csr-alerts` is enabled under **Plugins → Plugin Admin**. Open **Plugins → CSR Alerts → Plugin → Plugin database** as a plugin administrator.
+Confirm `csr-alerts` is enabled under **Plugins → Plugin Admin**. Open **Plugins → CSR Alerts → Settings** as a plugin administrator. The Plugin tab shows the author and version. Settings contains database and device dependency controls.
 
-1. Check **Database authentication**. If no saved login or `PLUGIN_DB_DATABASE` override is present, the database name defaults to `librenms_plugin_db`. CSR Alerts reads `PLUGIN_DB_HOST`, `PLUGIN_DB_PORT`, `PLUGIN_DB_DATABASE`, `PLUGIN_DB_USERNAME` and `PLUGIN_DB_PASSWORD` from the LibreNMS environment. It does not copy credentials saved in Device Backups.
+1. Check **Database Settings**. If no saved login or `PLUGIN_DB_DATABASE` override is present, the database name defaults to `librenms_plugin_db`. CSR Alerts reads `PLUGIN_DB_HOST`, `PLUGIN_DB_PORT`, `PLUGIN_DB_DATABASE`, `PLUGIN_DB_USERNAME` and `PLUGIN_DB_PASSWORD` from the LibreNMS environment. It does not copy credentials saved in Device Backups.
 2. To use a separate login, enter the shared host, port, database name, CSR Alerts username and password. Select **Test and Save Settings**. A failed connection leaves the previous login unchanged. Saved connection details are encrypted with the LibreNMS application key. Keep that key backed up. Use HTTPS when submitting credentials.
 3. Select **Test Migrations**. This checks connectivity, migration history and table structure without changing the schema or copying records. It cannot prove the account has permission to create tables.
 4. If prompted, select **Run Database Upgrade**. This applies only pending CSR Alerts migrations. Test again to confirm the database is up to date. The upgrade button disappears when the check passes.
@@ -118,7 +118,7 @@ Each open fault counts separately, including acknowledged faults. A single rule 
 
 Configure parent relationships under **Devices → Device Dependencies**. A child is unreachable when all its configured parents are down. If any parent is up, or the device has no parents, the dependency filter keeps its faults.
 
-Under **Plugins → CSR Alerts → Plugin**, both settings default to enabled.
+Under **Plugins → CSR Alerts → Settings**, both settings default to enabled.
 
 | Setting | Effect |
 | --- | --- |
@@ -133,7 +133,7 @@ Keep both settings aligned and select **Save settings**. These options affect lo
 | --- | --- |
 | CSR Alerts is missing from the Plugins menu | Confirm the plugin is enabled and your account has `plugin.admin`. Dashboard viewers do not need this permission. |
 | Active Outage Bulletins is missing from Add Widgets | Check the installed version, clear the route cache using the installation command and reload the dashboard editor. |
-| The widget requests an upgrade | Open **Plugin database → Test Migrations**. Confirm the selected database before using **Run Database Upgrade**. |
+| The widget requests an upgrade | Open **Settings → Test Migrations**. Confirm the selected database before using **Run Database Upgrade**. |
 | Database connection fails | Check the shared database name, credentials and grants. A saved CSR login overrides environment defaults. Re-enter the password if the application key changed. |
 | Migration history disagrees with the table, or import reports conflicting IDs | Stop and compare both databases with your backups. The upgrade will not overwrite conflicting records. Avoid deleting migration history or dropping tables. |
 | Another upgrade is running | Wait for it to finish, then test migrations again. |

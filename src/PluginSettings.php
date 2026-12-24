@@ -39,6 +39,20 @@ final class PluginSettings implements SettingsHook {
         ];
     }
 
+    public static function projectInfo(): array
+    {
+        $package = json_decode(file_get_contents(__DIR__ . '/../composer.json'), true, flags: JSON_THROW_ON_ERROR);
+        $funding = array_column($package['funding'], 'url', 'type');
+
+        return [
+            'author' => $package['authors'][0],
+            'sourceUrl' => $package['homepage'],
+            'version' => PluginProvider::VERSION,
+            'sponsorUrl' => $funding['github'],
+            'coffeeUrl' => $funding['other'],
+        ];
+    }
+
     /**
      * Handle the plugin settings.
      *
@@ -46,9 +60,6 @@ final class PluginSettings implements SettingsHook {
      * @return array
      */
     public function handle(array $settings = []): array {
-        $package = json_decode(file_get_contents(__DIR__ . '/../composer.json'), true, flags: JSON_THROW_ON_ERROR);
-        $funding = array_column($package['funding'], 'url', 'type');
-
         return [
             'title' => __('CSR Alerts'),
             'content_view' => 'csr-alerts::settings',
@@ -57,11 +68,7 @@ final class PluginSettings implements SettingsHook {
                 'hasDatabaseAuth' => isset($settings['database_auth']),
                 'databaseStatus' => OutageDatabase::status(),
                 'dependencies' => self::dependencies($settings),
-                'author' => $package['authors'][0],
-                'sourceUrl' => $package['homepage'],
-                'version' => PluginProvider::VERSION,
-                'sponsorUrl' => $funding['github'],
-                'coffeeUrl' => $funding['other'],
+                ...self::projectInfo(),
             ],
         ];
     }

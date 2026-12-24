@@ -13,7 +13,7 @@ enum OutageDatabase: string
 {
     case Ready = 'CSR Alerts database is up to date.';
     case Pending = 'Database upgrade required';
-    case Missing = 'Open Database authentication and enter the shared plugin database login.';
+    case Missing = 'Open Database Settings and enter the shared plugin database login.';
     case Unavailable = 'Cannot check the plugin database. Check the connection and database permissions.';
     case Inconsistent = 'The outage table and CSR Alerts migration history disagree. Check the installation and backups before proceeding.';
     case Busy = 'Another CSR Alerts migration is running. Try again shortly.';

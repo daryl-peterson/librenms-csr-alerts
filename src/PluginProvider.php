@@ -5,6 +5,7 @@ namespace DRP\CsrAlerts;
 use Illuminate\Support\ServiceProvider;
 use LibreNMS\Interfaces\Plugins\Hooks\MenuEntryHook;
 use LibreNMS\Interfaces\Plugins\Hooks\SettingsHook;
+use LibreNMS\Interfaces\Plugins\Hooks\SinglePageHook;
 use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
 
 /**
@@ -19,7 +20,7 @@ use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
  */
 final class PluginProvider extends ServiceProvider {
     public const NAME = 'csr-alerts';
-    public const VERSION = '0.3.3';
+    public const VERSION = '0.3.4';
 
     public function register(): void
     {
@@ -38,6 +39,7 @@ final class PluginProvider extends ServiceProvider {
     public function boot(PluginManagerInterface $plugins): void {
         $plugins->publishHook(self::NAME, MenuEntryHook::class, PluginMenu::class);
         $plugins->publishHook(self::NAME, SettingsHook::class, PluginSettings::class);
+        $plugins->publishHook(self::NAME, SinglePageHook::class, PluginPage::class);
 
         DatabaseSettings::configure($plugins->getSettings(self::NAME));
         // Adding lines marks the entire group as loaded. Preserve LibreNMS's built-in titles first.

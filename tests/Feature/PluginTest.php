@@ -76,6 +76,7 @@ final class PluginTest extends TestCase
         $app->instance(PluginManagerInterface::class, $this->plugins);
         $app->register(PluginProvider::class);
         $app->boot();
+        $app['router']->get('plugin/{plugin}', fn () => 'Plugin')->name('plugin.page');
         $app['router']->get('plugin/settings/{plugin}', fn () => 'Settings')->name('plugin.settings');
         $app['router']->getRoutes()->refreshNameLookups();
         self::assertSame(':memory:', DB::connection('csr_alerts')->getDatabaseName());
@@ -463,8 +464,39 @@ final class PluginTest extends TestCase
         self::assertStringContainsString('Test and Save Settings', $html);
         self::assertSame(OutageDatabase::Pending, OutageDatabase::status());
         OutageDatabase::upgrade();
-        self::assertStringNotContainsString('Run Database Upgrade', $render());
+        $ready = $render();
+        self::assertStringNotContainsString('Run Database Upgrade', $ready);
+        self::assertStringNotContainsString('<details', $ready);
+        foreach (['database', 'host', 'port', 'username', 'password'] as $field) {
+            self::assertStringContainsString('id="csr-db-' . $field . '"', $ready);
+        }
+        self::assertDoesNotMatchRegularExpression('/<input[^>]*id="csr-db-password"[^>]*value=/', $ready);
         self::assertStringContainsString('Test Migrations', $render());
         self::assertSame('Active Outage Bulletins', __('widgets.csr-outage-bulletins.title'));
+    }
+
+    public function testPluginOverviewAndSettingsAreSeparate(): void
+    {
+        $page = new \DRP\CsrAlerts\PluginPage();
+        $overview = $page->handle();
+        $this->app['request']->setRouteResolver(fn () => $this->app['router']->getRoutes()->getByName('plugin.page'));
+        $html = view($overview['content_view'], $overview['settings'])->render();
+        self::assertStringContainsString('Daryl Peterson', $html);
+        self::assertStringContainsString('v' . PluginProvider::VERSION, $html);
+        self::assertStringContainsString('default-orange.png', $html);
+        self::assertStringContainsString('plugin/settings/csr-alerts', $html);
+        self::assertStringNotContainsString('<form', $html);
+        self::assertStringNotContainsString('databaseFields', $html);
+        self::assertArrayNotHasKey('databaseFields', $overview['settings']);
+        $this->app['request']->setRouteResolver(fn () => $this->app['router']->getRoutes()->getByName('plugin.settings'));
+        $settings = (new PluginSettings())->handle();
+        $html = view($settings['content_view'], $settings['settings'])->render();
+        self::assertStringContainsString('Database Settings', $html);
+        self::assertStringContainsString('Device dependencies', $html);
+        self::assertStringContainsString('Setup guide', $html);
+        self::assertStringContainsString('plugin/csr-alerts', $html);
+        self::assertStringNotContainsString('default-orange.png', $html);
+        $this->allowed = false;
+        self::assertFalse($page->authorize());
     }
 }

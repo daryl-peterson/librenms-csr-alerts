@@ -3,7 +3,7 @@
 @section('content')
 <div class="container-fluid">
     <div class="panel panel-default" style="max-width:940px;">
-        <div class="panel-heading" style="padding:14px 22px;">@include('csr-alerts::navigation')</div>
+        <div class="panel-heading">@include('csr-alerts::navigation')</div>
         <div class="panel-body">
             @if (session('csr_notice'))
                 <div class="alert alert-success" role="status">{{ session('csr_notice') }}</div>
