@@ -84,6 +84,7 @@ final class AlertTotalsController extends WidgetController {
             })
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
 
+        /** Render the totals view with locations and fault filters */
         return view('csr-alerts::totals', [
             'locations' => $locations,
             'faultFilters' => $dependencies['hide_unreachable'] ? ['unreachable' => ['eq' => 0]] : [],
