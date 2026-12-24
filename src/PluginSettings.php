@@ -13,7 +13,15 @@ final class PluginSettings implements SettingsHook
         return Gate::allows('plugin.admin');
     }
 
-    public function handle(): array
+    public static function dependencies(array $settings): array
+    {
+        return [
+            'respect_dependencies' => (bool) ($settings['respect_dependencies'] ?? true),
+            'hide_unreachable' => (bool) ($settings['hide_unreachable'] ?? true),
+        ];
+    }
+
+    public function handle(array $settings = []): array
     {
         $package = json_decode(file_get_contents(__DIR__ . '/../composer.json'), true, flags: JSON_THROW_ON_ERROR);
         $funding = array_column($package['funding'], 'url', 'type');
@@ -22,6 +30,7 @@ final class PluginSettings implements SettingsHook
             'title' => __('CSR Alerts'),
             'content_view' => 'csr-alerts::settings',
             'settings' => [
+                'dependencies' => self::dependencies($settings),
                 'author' => $package['authors'][0],
                 'sourceUrl' => $package['homepage'],
                 'version' => InstalledVersions::getPrettyVersion($package['name']) ?? __('Unknown'),

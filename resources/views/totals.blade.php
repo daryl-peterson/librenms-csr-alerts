@@ -6,7 +6,7 @@
             @foreach ($locations as $location)
                 <li style="min-width: 0;">
                     <a @class(['btn', 'btn-danger' => $location['total'] > 0, 'btn-success' => $location['total'] === 0])
-                        href="{{ route('faults', ['filter' => ['device.location_id' => $location['filter']]]) }}"
+                        href="{{ route('faults', ['filter' => $faultFilters + ['device.location_id' => $location['filter']]]) }}"
                         style="display: grid; place-items: center; width: 100%; max-width: 205px; height: 100%; min-height: 40px; font-size: 14px; white-space: normal; overflow-wrap: anywhere;">
                         <span>
                             <strong>{{ number_format($location['total']) }}</strong>

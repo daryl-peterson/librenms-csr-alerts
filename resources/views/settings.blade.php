@@ -31,6 +31,30 @@
                     <p style="margin-bottom: 0;">{{ __('Use the widget settings to change its refresh interval.') }}</p>
                 </div>
             </section>
+            <section class="panel panel-default">
+                <div class="panel-heading">
+                    <h2 class="panel-title">{{ __('Device dependencies') }}</h2>
+                </div>
+                <div class="panel-body">
+                    <p>{{ __('A child device is unreachable when all its configured parents are down. Devices without parents are always included.') }}</p>
+                    <form method="post" action="{{ route('plugin.update', ['plugin' => 'csr-alerts']) }}">
+                        @csrf
+                        @foreach ([
+                            'respect_dependencies' => __('Respect device dependencies in dashboard totals'),
+                            'hide_unreachable' => __('Hide unreachable child devices in the linked alert list'),
+                        ] as $key => $label)
+                            <div class="checkbox">
+                                <label>
+                                    <input type="hidden" name="settings[{{ $key }}]" value="0">
+                                    <input type="checkbox" name="settings[{{ $key }}]" value="1" @checked($dependencies[$key])>
+                                    {{ $label }}
+                                </label>
+                            </div>
+                        @endforeach
+                        <button class="btn btn-primary" type="submit">{{ __('Save settings') }}</button>
+                    </form>
+                </div>
+            </section>
         </div>
     </div>
 </div>

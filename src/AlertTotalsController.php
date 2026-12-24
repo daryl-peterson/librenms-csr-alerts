@@ -51,8 +51,10 @@ final class AlertTotalsController extends WidgetController {
         }
 
         $user = $request->user();
+        $dependencies = PluginSettings::dependencies($this->plugins->getSettings(PluginProvider::NAME));
         $alertCounts = AlertFault::query()
             ->open()
+            ->when($dependencies['respect_dependencies'], fn(Builder $query) => $query->unreachable(false))
             ->onEnabledDevicesAndRules()
             ->hasAccess($user)
             ->where('alert_faults.state', '<>', AlertState::RECOVERED)
@@ -84,6 +86,7 @@ final class AlertTotalsController extends WidgetController {
 
         return view('csr-alerts::totals', [
             'locations' => $locations,
+            'faultFilters' => $dependencies['hide_unreachable'] ? ['unreachable' => ['eq' => 0]] : [],
         ]);
     }
 }
