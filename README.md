@@ -1,5 +1,7 @@
 # LibreNMS CSR Alerts v0.2.1
 
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/daryl-peterson) [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/daryl.peterson)
+
 **Alert Totals by Location** shows an alphabetized button for each city and state with at least one device the viewer can access. Each label starts with the number of open alerts, followed by the location name. Green buttons indicate zero open alerts, and red buttons indicate one or more. Select a button to open the LibreNMS alerts page filtered to all accessible locations in that group. ZIP codes and site details after the state are ignored. Unrecognized locations keep their original labels. The widget refreshes every 60 seconds by default. Use the widget settings to change the interval.
 
 Under **Plugins → CSR Alerts → Device dependencies**, both options default to on. The first excludes faults on unreachable children from widget totals. The second applies the same exclusion to the linked alert list. Keep both options aligned for consistent filtering. A child is unreachable when every configured parent is down. Configure parents under **Devices → Device Dependencies**. These settings affect all CSR widgets and do not change notifications.
