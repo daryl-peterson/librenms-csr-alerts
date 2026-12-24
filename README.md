@@ -9,7 +9,7 @@ CSR Alerts gives customer service teams a dashboard for answering two questions.
 | **Active Outage Bulletins** | Announcements published by plugin administrators | Everyone with alert access, regardless of device permissions |
 | **Alert Totals by Location** | Open fault counts grouped by city and state | Users with alert access, limited to devices they can view |
 
-[Install or upgrade](#install-or-upgrade) · [Set up a dashboard](#set-up-a-dashboard) · [Manage bulletins](#manage-bulletins) · [Configure dependencies](#device-dependencies) · [Troubleshooting](#troubleshooting)
+[Install or upgrade](#install-or-upgrade) · [Set up a dashboard](#set-up-a-dashboard) · [Manage bulletins](#manage-bulletins) · [Configure dependencies](#device-dependencies) · [Troubleshooting](#troubleshooting) · [Screen Shots](#screen-shots)
 
 ## Install or upgrade
 
@@ -106,6 +106,8 @@ Each button shows the number of open faults followed by the location. Green mean
 | Carlton, MN | CARLTON, MN |
 | West warehouse | West warehouse |
 
+Use a comma between city and state. For example, `Clifton, Texas` groups under `CLIFTON, TX`, while `Clifton Texas` keeps its original label.
+
 The widget recognizes US state names and two-letter abbreviations, including DC. It ignores details after a recognized state and keeps unrecognized labels intact. Devices without a location are omitted.
 
 Each open fault counts separately, including acknowledged faults. A single rule can contribute several faults. Recovered faults and faults on disabled devices or disabled rules are excluded.
@@ -188,3 +190,17 @@ If CSR Alerts helps your team, you can support its development. [GitHub Sponsors
 ## License
 
 Copyright (c) 2026 Daryl Peterson. Licensed under the [MIT License](LICENSE).
+
+## Screen Shots
+
+### CSR dashboard
+
+![Active Outage Bulletins above Alert Totals by Location, with no active bulletins and zero open faults at every displayed location](screenshots/dashboard.png)
+
+### Create an outage
+
+![Create Outage form with status, affected areas, customer message, start time and optional estimated restoration time](screenshots/create_outage.png)
+
+### Plugin settings
+
+![CSR Alerts v0.3.2 settings showing an up-to-date plugin database, the Test Migrations button and both dependency filters enabled](screenshots/settings.png)

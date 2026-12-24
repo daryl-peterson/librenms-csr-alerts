@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSR Alerts setup guide for LibreNMS</title>
+  <meta name="description" content="Install or upgrade CSR Alerts, check the shared database, add both widgets, publish outage bulletins and troubleshoot location filters.">
+  <link rel="canonical" href="https://daryl-peterson.github.io/librenms-csr-alerts/guide.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CSR Alerts setup guide for LibreNMS">
+  <meta property="og:description" content="Install or upgrade CSR Alerts, check the shared database, add both widgets, publish outage bulletins and troubleshoot location filters.">
+  <meta property="og:url" content="https://daryl-peterson.github.io/librenms-csr-alerts/guide.html">
+  <meta property="og:image" content="https://daryl-peterson.github.io/librenms-csr-alerts/screenshots/dashboard.png">
+  <meta property="og:image:alt" content="LibreNMS dashboard with outage bulletins and alert totals by location">
+  <style>
+    :root { color-scheme: light; --ink: #172d35; --muted: #435b64; --dark: #102f39; --paper: #f5f8f7; --line: #cbdad6; --accent: #006252; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.65 system-ui, sans-serif; }
+    .wrap { width: min(68rem, calc(100% - 2.5rem)); margin-inline: auto; }
+    .reading { max-width: 48rem; }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    a:focus-visible { outline: 3px solid #a64c16; outline-offset: 4px; }
+    header { background: var(--dark); color: #f6fffc; padding-block: 1.1rem; }
+    header a { color: #d4fff0; }
+    header a:focus-visible { outline-color: #ffce8f; }
+    nav, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.5rem; }
+    .hero { padding-block: clamp(2.75rem, 8vw, 6rem); }
+    .hero p { max-width: 55ch; color: #d0e7e3; font-size: 1.15rem; }
+    .button { display: inline-block; padding: .6rem .95rem; background: #b6f2d9; color: #0d352d; border-radius: .4rem; font-weight: 700; text-decoration: none; }
+    .button:hover { background: #e0ffef; }
+    h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+    h1 { margin-block: 0 1rem; font-size: clamp(2.3rem, 6vw, 4.5rem); letter-spacing: -.045em; }
+    .reading h1 { font-size: clamp(2rem, 5vw, 3.4rem); }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin-block: 0 .75rem; letter-spacing: -.025em; }
+    h3 { font-size: 1.15rem; }
+    .reading { padding-block: 2.5rem 4rem; }
+    .reading h2 { border-top: 1px solid var(--line); padding-top: 1.35rem; margin-top: 2.25rem; }
+    .reading li + li { margin-top: .5rem; }
+    section { padding-block: clamp(1.8rem, 5vw, 3.3rem); }
+    section + section { border-top: 1px solid var(--line); }
+    .grid { display: grid; gap: 1.5rem 2.5rem; }
+    .features { margin: 0; padding-left: 1.3rem; }
+    .features li + li { margin-top: .85rem; }
+    p { margin-block: 0 1rem; }
+    code { overflow-wrap: anywhere; }
+    pre { overflow-x: auto; padding: 1rem; border-radius: .5rem; background: var(--dark); color: #f6fffc; margin-block: 0 1rem; }
+    figure { margin: 0; }
+    img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: .5rem; }
+    figcaption, .muted { color: var(--muted); }
+    figcaption { font-size: .9rem; margin-top: .5rem; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; min-width: 34rem; border-collapse: collapse; }
+    th, td { padding: .6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    footer { border-top: 1px solid var(--line); padding-block: 1.2rem; }
+    @media (min-width: 52rem) {
+      .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+    }
+    html { scroll-padding-top: 1.25rem; }
+    body { overflow-wrap: anywhere; }
+    .grid > * { min-width: 0; }
+    .hero h1 { max-width: 20ch; }
+    .eyebrow { font-size: .82rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #b6f2d9; margin-bottom: .85rem; }
+    .contents { border-left: 3px solid var(--accent); padding: .5rem 1rem; margin: 1.5rem 0; }
+    blockquote { margin: 1.25rem 0; padding: 1rem 1.25rem; border-left: 4px solid var(--accent); background: #e2f1ec; }
+    blockquote p:last-child { margin: 0; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .table-scroll { margin-bottom: 1.5rem; }
+    table { min-width: 0; }
+    th { color: var(--accent); }
+    .reading img { background: white; }
+    @media (max-width: 36rem) { th, td { padding: .45rem .3rem; } .wrap { width: calc(100% - 2rem); } }
+    @media print { header, footer, .contents { display:none; } pre { color: black; background: white; } img, pre, tr { break-inside: avoid; } }
+  </style>
+</head>
+<body id="top">
+  <header>
+    <nav class="wrap" aria-label="Project links">
+      <a href="./index.html">CSR Alerts home</a>
+      <a href="https://github.com/daryl-peterson/librenms-csr-alerts">View source on GitHub</a>
+      <a href="https://packagist.org/packages/daryl-peterson/librenms-csr-alerts">Packagist</a>
+    </nav>
+  </header>
+  <main class="wrap reading">
+    <h1>CSR Alerts setup guide</h1>
+    <p class="muted">LibreNMS · v0.3.2</p>
+    <p>Administrators can start with installation and database setup. If the plugin is already enabled, jump to the dashboard or bulletin instructions.</p>
+    <nav class="contents" aria-label="On this page">
+      <a href="#install-or-upgrade">Install or upgrade</a>
+      <a href="#set-up-a-dashboard">Set up a dashboard</a>
+      <a href="#manage-bulletins">Manage bulletins</a>
+      <a href="#alert-totals-by-location">Alert Totals by Location</a>
+      <a href="#troubleshooting">Troubleshooting</a>
+      <a href="#remove">Remove</a>
+      <a href="#local-development">Local development</a>
+      <a href="#tests-and-coverage">Tests and coverage</a>
+      <a href="#screen-shots">Screen Shots</a>
+    </nav>
+<h2 id="install-or-upgrade">Install or upgrade</h2>
+<p>Version 0.3.2 defaults to <code>librenms_plugin_db</code>, the <strong>existing shared plugin database</strong> used by Device Backups. CSR Alerts owns two tables there, <code>csr_outages</code> and <code>csr_alerts_migrations</code>. Location totals still read LibreNMS data. Device Backups does not need to be installed.</p>
+<h3 id="requirements">Requirements</h3>
+<ul>
+<li>PHP 8.4 or later in the 8.x series, PDO MySQL and <code>librenms/plugin-interfaces</code> 1.x.</li>
+<li>LibreNMS with the <code>AlertFault</code> model and its <code>unreachable</code> filter. The plugin targets LibreNMS 26.11.</li>
+<li>An existing MySQL or MariaDB plugin database with a different name from the core LibreNMS database. Use the same host, port and database as Device Backups. The CSR Alerts account needs to read and write its own tables and create tables and indexes during setup. It does not need access to backup contents.</li>
+<li>Run commands as the LibreNMS service account. Adjust <code>/opt/librenms</code> for your installation.</li>
+</ul>
+<h3 id="first-install-or-upgrade-from-02x-or-030">First install or upgrade from 0.2.x or 0.3.0</h3>
+<p>Back up both databases and pause bulletin edits during the upgrade. Confirm <a href="https://packagist.org/packages/daryl-peterson/librenms-csr-alerts">Packagist</a> lists v0.3.2 or a later compatible release. Earlier versions do not have the new upgrade command.</p>
+<pre class="bash"><code>cd /opt/librenms
+./lnms plugin:add daryl-peterson/librenms-csr-alerts &#39;^0.3.2&#39; &amp;&amp; ./lnms route:clear</code></pre>
+<p>Confirm <code>csr-alerts</code> is enabled under <strong>Plugins → Plugin Admin</strong>. Open <strong>Plugins → CSR Alerts → Plugin → Plugin database</strong> as a plugin administrator.</p>
+<ol type="1">
+<li>Check <strong>Database authentication</strong>. If no saved login or <code>PLUGIN_DB_DATABASE</code> override is present, the database name defaults to <code>librenms_plugin_db</code>. CSR Alerts reads <code>PLUGIN_DB_HOST</code>, <code>PLUGIN_DB_PORT</code>, <code>PLUGIN_DB_DATABASE</code>, <code>PLUGIN_DB_USERNAME</code> and <code>PLUGIN_DB_PASSWORD</code> from the LibreNMS environment. It does not copy credentials saved in Device Backups.</li>
+<li>To use a separate login, enter the shared host, port, database name, CSR Alerts username and password. Select <strong>Test and Save Settings</strong>. A failed connection leaves the previous login unchanged. Saved connection details are encrypted with the LibreNMS application key. Keep that key backed up. Use HTTPS when submitting credentials.</li>
+<li>Select <strong>Test Migrations</strong>. This checks connectivity, migration history and table structure without changing the schema or copying records. It cannot prove the account has permission to create tables.</li>
+<li>If prompted, select <strong>Run Database Upgrade</strong>. This applies only pending CSR Alerts migrations. Test again to confirm the database is up to date. The upgrade button disappears when the check passes.</li>
+<li>Verify <strong>Active Outages</strong> and <strong>History</strong> before resuming edits. The first migration from 0.3.0 copies active and resolved records, preserving IDs and revisions. It retains the original LibreNMS table as a snapshot. Later edits are written only to the plugin database.</li>
+</ol>
+<p>Do not use the old 0.3.0 <code>artisan migrate --path</code> instructions. For a configured installation, the CLI equivalents are below. The check returns a nonzero exit status unless the database is ready.</p>
+<pre class="bash"><code>cd /opt/librenms
+./lnms csr-alerts:migrate --check
+./lnms csr-alerts:migrate
+./lnms csr-alerts:migrate --check</code></pre>
+<h3 id="future-packagist-updates">Future Packagist updates</h3>
+<p>From v0.3.1 onward, run this command from the LibreNMS directory.</p>
+<pre class="bash"><code>./lnms csr-alerts:upgrade</code></pre>
+<p>It requests a compatible 0.3.x release, clears the route cache and runs CSR Alerts migrations in a fresh process. If the package update fails, the command stops. If only the migration fails, correct the connection or permissions and retry <code>./lnms csr-alerts:migrate</code>.</p>
+<p>The standard LibreNMS daily update also checks pending CSR Alerts migrations after a successful, unscoped <code>migrate --force --no-interaction</code> while the plugin is enabled. A direct Composer update or <code>plugin:add</code> alone does not perform this step. Normal page views never run migrations.</p>
+<h2 id="set-up-a-dashboard">Set up a dashboard</h2>
+<ol type="1">
+<li>Open a dashboard you can edit and select <strong>Edit Dashboard → Add Widgets</strong>.</li>
+<li>Add <strong>Active Outage Bulletins</strong>. Place it above <strong>Alert Totals by Location</strong> so staff can read the latest announcements first.</li>
+<li>Add <strong>Alert Totals by Location</strong> if it is not already on the dashboard. Resize both widgets to fit.</li>
+</ol>
+<p>Both widgets refresh every 60 seconds by default. Change each interval in the widget's settings. An empty bulletin list means no announcements are active. Check the location totals separately for open faults.</p>
+<h2 id="manage-bulletins">Manage bulletins</h2>
+<p>Open <strong>Plugins → CSR Alerts</strong> with the <code>plugin.admin</code> permission. Administrators can also select <strong>Manage outages</strong> in the widget.</p>
+<blockquote>
+<p><strong>Audience:</strong> Everyone with alert access can read the affected areas and customer message, including users with limited device access. Keep internal troubleshooting notes, customer details and credentials out of bulletins.</p>
+</blockquote>
+<h3 id="publish-an-announcement">Publish an announcement</h3>
+<ol type="1">
+<li>Select <strong>Create Outage</strong> and choose <strong>Outage</strong>, <strong>Degraded service</strong> or <strong>Scheduled maintenance</strong>.</li>
+<li>Enter the affected areas and a customer message. Areas are free text, so you can cover multiple cities in one bulletin. They do not restrict who sees it.</li>
+<li>Set the start time in the timezone shown on the form. Only scheduled maintenance can start in the future. Its announcement appears immediately.</li>
+<li>If you have an estimated restoration time, enter a time after the start. Leave it blank to show <strong>Restoration time unknown</strong>.</li>
+<li>Select <strong>Publish bulletin</strong>. The announcement appears on the next dashboard refresh.</li>
+</ol>
+<p><strong>Example customer message for Carlton and Hamilton, TX</strong></p>
+<blockquote>
+<p>A damaged fiber line is affecting internet service in Carlton and Hamilton. Crews are repairing the line. We expect to provide another update by 2 PM Central.</p>
+</blockquote>
+<h3 id="update-or-resolve-an-outage">Update or resolve an outage</h3>
+<ul>
+<li>Under <strong>Active Outages</strong>, choose <strong>Edit</strong>, revise the message or estimate and select <strong>Publish update</strong>. The most recently updated bulletin appears first.</li>
+<li>If another administrator changed the bulletin, review the latest version before submitting again. The plugin prevents stale edits from overwriting it.</li>
+<li>An expired estimate displays <strong>Estimate passed</strong>. The bulletin stays active until an administrator selects <strong>Resolve → Confirm resolution</strong>.</li>
+<li><strong>History</strong> shows resolved bulletins with their final message, resolution time and last editor. It does not store every edit.</li>
+</ul>
+<p>Bulletins are manual. Publishing or resolving one does not change device faults, send notifications or post to Slack. A device recovery does not close a bulletin.</p>
+<h2 id="alert-totals-by-location">Alert Totals by Location</h2>
+<p>Each button shows the number of open faults followed by the location. Green means zero and red means one or more. Select a button to open the alert list for the accessible sites in that group.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Device location</th>
+<th>Dashboard group</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Carlton, TX 76436</td>
+<td>CARLTON, TX</td>
+</tr>
+<tr>
+<td>Carlton, Texas - Tower 2</td>
+<td>CARLTON, TX</td>
+</tr>
+<tr>
+<td>Carlton, MN</td>
+<td>CARLTON, MN</td>
+</tr>
+<tr>
+<td>West warehouse</td>
+<td>West warehouse</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use a comma between city and state. For example, <code>Clifton, Texas</code> groups under <code>CLIFTON, TX</code>, while <code>Clifton Texas</code> keeps its original label.</p>
+<p>The widget recognizes US state names and two-letter abbreviations, including DC. It ignores details after a recognized state and keeps unrecognized labels intact. Devices without a location are omitted.</p>
+<p>Each open fault counts separately, including acknowledged faults. A single rule can contribute several faults. Recovered faults and faults on disabled devices or disabled rules are excluded.</p>
+<h3 id="device-dependencies">Device dependencies</h3>
+<p>Configure parent relationships under <strong>Devices → Device Dependencies</strong>. A child is unreachable when all its configured parents are down. If any parent is up, or the device has no parents, the dependency filter keeps its faults.</p>
+<p>Under <strong>Plugins → CSR Alerts → Plugin</strong>, both settings default to enabled.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Respect device dependencies in dashboard totals</td>
+<td>Excludes faults on unreachable children from location counts.</td>
+</tr>
+<tr>
+<td>Hide unreachable child devices in the linked alert list</td>
+<td>Applies the same exclusion when opening a location button.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Keep both settings aligned and select <strong>Save settings</strong>. These options affect location widgets and their links only. They leave bulletins and LibreNMS notification rules unchanged.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSR Alerts is missing from the Plugins menu</td>
+<td>Confirm the plugin is enabled and your account has <code>plugin.admin</code>. Dashboard viewers do not need this permission.</td>
+</tr>
+<tr>
+<td>Active Outage Bulletins is missing from Add Widgets</td>
+<td>Check the installed version, clear the route cache using the installation command and reload the dashboard editor.</td>
+</tr>
+<tr>
+<td>The widget requests an upgrade</td>
+<td>Open <strong>Plugin database → Test Migrations</strong>. Confirm the selected database before using <strong>Run Database Upgrade</strong>.</td>
+</tr>
+<tr>
+<td>Database connection fails</td>
+<td>Check the shared database name, credentials and grants. A saved CSR login overrides environment defaults. Re-enter the password if the application key changed.</td>
+</tr>
+<tr>
+<td>Migration history disagrees with the table, or import reports conflicting IDs</td>
+<td>Stop and compare both databases with your backups. The upgrade will not overwrite conflicting records. Avoid deleting migration history or dropping tables.</td>
+</tr>
+<tr>
+<td>Another upgrade is running</td>
+<td>Wait for it to finish, then test migrations again.</td>
+</tr>
+<tr>
+<td>A bulletin remains after service returns</td>
+<td>Resolve it manually in <strong>Active Outages</strong>, then wait for the next widget refresh.</td>
+</tr>
+<tr>
+<td>Child faults still appear</td>
+<td>Check the parent relationships, each parent's current state and both dependency settings.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="remove">Remove</h2>
+<p>Remove both widgets from any dashboards that use them. Run the following commands to uninstall the package. Both CSR tables remain in the shared database. Keep them when reinstalling. Do not delete the shared database.</p>
+<pre class="bash"><code>cd /opt/librenms
+./lnms plugin:remove daryl-peterson/librenms-csr-alerts
+./lnms route:clear</code></pre>
+<h2 id="local-development">Local development</h2>
+<p>Use this alternative installation only when working on the plugin source. Run it from the root of a local CSR Alerts checkout on the <code>main</code> branch. The LibreNMS PHP process needs read access to the checkout and traversal access to its parent directories.</p>
+<pre class="bash"><code>composer config --global repositories.librenms-csr-alerts path &quot;$PWD&quot;
+cd /opt/librenms
+./lnms plugin:add daryl-peterson/librenms-csr-alerts dev-main
+./lnms route:clear
+./lnms csr-alerts:migrate</code></pre>
+<p>For later local updates, pull the checkout, clear the route cache and run <code>./lnms csr-alerts:migrate</code>. The Packagist upgrade command refuses a symlinked checkout. Composer normally symlinks the checkout into the LibreNMS vendor directory. The path repository applies to all Composer projects for this account. To switch back to Packagist, follow the removal steps above, then remove the local repository override before installing from Packagist again.</p>
+<pre class="bash"><code>composer config --global --unset repositories.librenms-csr-alerts</code></pre>
+<h2 id="tests-and-coverage">Tests and coverage</h2>
+<p>Run these commands in the plugin checkout with PHP 8.4 or 8.5, PDO SQLite and Composer development dependencies. The unit suite covers location parsing and dependency settings and can run without LibreNMS.</p>
+<pre class="bash"><code>composer install
+vendor/bin/phpunit --testsuite unit</code></pre>
+<p>The full suite loads classes from a LibreNMS checkout with its Composer dependencies installed. It defaults to <code>/opt/librenms</code>. Set <code>LIBRENMS_ROOT</code> if your checkout lives elsewhere. Feature tests use a separate Laravel application and two independent in-memory SQLite databases. They do not need a running web server or access to your live databases.</p>
+<pre class="bash"><code>composer test</code></pre>
+<p>With PCOV enabled for CLI PHP, run <code>composer coverage</code>. With Xdebug, run <code>XDEBUG_MODE=coverage composer coverage</code>. The command writes <code>.coverage/clover.xml</code> and fails below <strong>80% line coverage</strong> across <code>src/</code>, <code>routes/</code> and <code>database/migrations/</code>. Blade templates are outside this metric. Check browser layout and dashboard interaction separately.</p>
+<h2 id="support">Support</h2>
+<p>If CSR Alerts helps your team, you can support its development. <a href="https://github.com/sponsors/daryl-peterson">GitHub Sponsors</a> · <a href="https://buymeacoffee.com/daryl.peterson">Buy Me a Coffee</a></p>
+<h2 id="license">License</h2>
+<p>Copyright (c) 2026 Daryl Peterson. Licensed under the <a href="https://github.com/daryl-peterson/librenms-csr-alerts/blob/main/LICENSE">MIT License</a>.</p>
+<h2 id="screen-shots">Screen Shots</h2>
+<h3 id="csr-dashboard">CSR dashboard</h3>
+<p><a href="./screenshots/dashboard.png"><img loading="lazy" src="./screenshots/dashboard.png" alt="Active Outage Bulletins above Alert Totals by Location, with no active bulletins and zero open faults at every displayed location" /></a></p>
+<h3 id="create-an-outage">Create an outage</h3>
+<p><a href="./screenshots/create_outage.png"><img loading="lazy" src="./screenshots/create_outage.png" alt="Create Outage form with status, affected areas, customer message, start time and optional estimated restoration time" /></a></p>
+<h3 id="plugin-settings">Plugin settings</h3>
+<p><a href="./screenshots/settings.png"><img loading="lazy" src="./screenshots/settings.png" alt="CSR Alerts v0.3.2 settings showing an up-to-date plugin database, the Test Migrations button and both dependency filters enabled" /></a></p>
+  </main>
+  <footer>
+    <nav class="wrap" aria-label="Project information">
+      <a href="#top">Back to top</a>
+      <a href="https://github.com/daryl-peterson/librenms-csr-alerts/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/daryl-peterson/librenms-csr-alerts/issues">Report an issue</a>
+      <a href="https://github.com/sponsors/daryl-peterson">GitHub Sponsors</a>
+      <a href="https://buymeacoffee.com/daryl.peterson">Buy Me a Coffee</a>
+    </nav>
+  </footer>
+</body>
+</html>

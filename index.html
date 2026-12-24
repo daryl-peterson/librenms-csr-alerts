@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSR Alerts for LibreNMS | Outage bulletins and local alert totals</title>
+  <meta name="description" content="Publish outage updates for support staff and group open LibreNMS faults by city and state on one dashboard.">
+  <link rel="canonical" href="https://daryl-peterson.github.io/librenms-csr-alerts/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CSR Alerts for LibreNMS | Outage bulletins and local alert totals">
+  <meta property="og:description" content="Publish outage updates for support staff and group open LibreNMS faults by city and state on one dashboard.">
+  <meta property="og:url" content="https://daryl-peterson.github.io/librenms-csr-alerts/">
+  <meta property="og:image" content="https://daryl-peterson.github.io/librenms-csr-alerts/screenshots/dashboard.png">
+  <meta property="og:image:alt" content="LibreNMS dashboard with outage bulletins and alert totals by location">
+  <style>
+    :root { color-scheme: light; --ink: #172d35; --muted: #435b64; --dark: #102f39; --paper: #f5f8f7; --line: #cbdad6; --accent: #006252; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.65 system-ui, sans-serif; }
+    .wrap { width: min(68rem, calc(100% - 2.5rem)); margin-inline: auto; }
+    .reading { max-width: 48rem; }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    a:focus-visible { outline: 3px solid #a64c16; outline-offset: 4px; }
+    header { background: var(--dark); color: #f6fffc; padding-block: 1.1rem; }
+    header a { color: #d4fff0; }
+    header a:focus-visible { outline-color: #ffce8f; }
+    nav, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.5rem; }
+    .hero { padding-block: clamp(2.75rem, 8vw, 6rem); }
+    .hero p { max-width: 55ch; color: #d0e7e3; font-size: 1.15rem; }
+    .button { display: inline-block; padding: .6rem .95rem; background: #b6f2d9; color: #0d352d; border-radius: .4rem; font-weight: 700; text-decoration: none; }
+    .button:hover { background: #e0ffef; }
+    h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+    h1 { margin-block: 0 1rem; font-size: clamp(2.3rem, 6vw, 4.5rem); letter-spacing: -.045em; }
+    .reading h1 { font-size: clamp(2rem, 5vw, 3.4rem); }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin-block: 0 .75rem; letter-spacing: -.025em; }
+    h3 { font-size: 1.15rem; }
+    .reading { padding-block: 2.5rem 4rem; }
+    .reading h2 { border-top: 1px solid var(--line); padding-top: 1.35rem; margin-top: 2.25rem; }
+    .reading li + li { margin-top: .5rem; }
+    section { padding-block: clamp(1.8rem, 5vw, 3.3rem); }
+    section + section { border-top: 1px solid var(--line); }
+    .grid { display: grid; gap: 1.5rem 2.5rem; }
+    .features { margin: 0; padding-left: 1.3rem; }
+    .features li + li { margin-top: .85rem; }
+    p { margin-block: 0 1rem; }
+    code { overflow-wrap: anywhere; }
+    pre { overflow-x: auto; padding: 1rem; border-radius: .5rem; background: var(--dark); color: #f6fffc; margin-block: 0 1rem; }
+    figure { margin: 0; }
+    img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: .5rem; }
+    figcaption, .muted { color: var(--muted); }
+    figcaption { font-size: .9rem; margin-top: .5rem; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; min-width: 34rem; border-collapse: collapse; }
+    th, td { padding: .6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    footer { border-top: 1px solid var(--line); padding-block: 1.2rem; }
+    @media (min-width: 52rem) {
+      .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+    }
+    html { scroll-padding-top: 1.25rem; }
+    body { overflow-wrap: anywhere; }
+    .grid > * { min-width: 0; }
+    .hero h1 { max-width: 20ch; }
+    .eyebrow { font-size: .82rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #b6f2d9; margin-bottom: .85rem; }
+    .contents { border-left: 3px solid var(--accent); padding: .5rem 1rem; margin: 1.5rem 0; }
+    blockquote { margin: 1.25rem 0; padding: 1rem 1.25rem; border-left: 4px solid var(--accent); background: #e2f1ec; }
+    blockquote p:last-child { margin: 0; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .table-scroll { margin-bottom: 1.5rem; }
+    table { min-width: 0; }
+    th { color: var(--accent); }
+    .reading img { background: white; }
+    @media (max-width: 36rem) { th, td { padding: .45rem .3rem; } .wrap { width: calc(100% - 2rem); } }
+    @media print { header, footer, .contents { display:none; } pre { color: black; background: white; } img, pre, tr { break-inside: avoid; } }
+  </style>
+</head>
+<body id="top">
+  <header class="hero">
+    <div class="wrap">
+      <div class="eyebrow">LibreNMS plugin · v0.3.2</div>
+      <h1>CSR Alerts for LibreNMS</h1>
+      <p>Give customer service teams one place to check local alerts and share the latest outage update with callers.</p>
+      <nav class="actions" aria-label="Project links">
+        <a class="button" href="./guide.html#install-or-upgrade">Installation guide</a>
+        <a href="./guide.html">Full guide</a>
+        <a href="https://github.com/daryl-peterson/librenms-csr-alerts">View source on GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="grid" aria-labelledby="dashboard">
+      <div>
+        <h2 id="dashboard">Two widgets for the support desk</h2>
+        <p><a href="./guide.html#manage-bulletins"><strong>Active Outage Bulletins</strong></a> shows the customer message, affected areas and estimated restoration time. Administrators can publish updates and move resolved outages to history.</p>
+        <p><a href="./guide.html#alert-totals-by-location"><strong>Alert Totals by Location</strong></a> groups open faults by city and state. Select a city to see the faults behind its count.</p>
+        <p><a href="./guide.html#device-dependencies">Filter unreachable devices</a> to keep a parent outage from inflating child fault counts.</p>
+        <a href="./guide.html#screen-shots">View all screenshots →</a>
+      </div>
+      <figure>
+        <a href="./screenshots/dashboard.png"><img src="./screenshots/dashboard.png" width="910" height="727" alt="The two CSR Alerts widgets on a LibreNMS dashboard"></a>
+        <figcaption>Both widgets refresh every 60 seconds by default.</figcaption>
+      </figure>
+    </section>
+    <section class="grid" aria-labelledby="setup">
+      <div>
+        <h2 id="setup">Install in LibreNMS</h2>
+        <p>Run these commands as the LibreNMS service account. You’ll need PHP 8.4 or 8.5, PDO MySQL and a shared plugin database.</p>
+        <a href="https://packagist.org/packages/daryl-peterson/librenms-csr-alerts">Check releases on Packagist</a>
+      </div>
+      <div>
+        <pre><code>cd /opt/librenms
+./lnms plugin:add daryl-peterson/librenms-csr-alerts '^0.3.2' &amp;&amp; ./lnms route:clear</code></pre>
+        <p>Open <strong>Plugins → CSR Alerts → Plugin database</strong> and select <strong>Test Migrations</strong>.</p>
+        <a href="./guide.html#install-or-upgrade">Finish database setup</a> · <a href="./guide.html#set-up-a-dashboard">Add the widgets</a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <nav class="wrap" aria-label="Project information">
+      <a href="#top">Back to top</a>
+      <a href="https://github.com/daryl-peterson/librenms-csr-alerts/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/daryl-peterson/librenms-csr-alerts/issues">Report an issue</a>
+      <a href="https://github.com/sponsors/daryl-peterson">GitHub Sponsors</a>
+      <a href="https://buymeacoffee.com/daryl.peterson">Buy Me a Coffee</a>
+    </nav>
+  </footer>
+</body>
+</html>
