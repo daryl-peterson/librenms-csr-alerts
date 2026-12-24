@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 final class Outage extends Model
 {
+    protected $connection = OutageDatabase::CONNECTION;
     protected $table = 'csr_outages';
     protected $fillable = ['area', 'severity', 'message', 'starts_at', 'estimated_end'];
     protected $casts = [

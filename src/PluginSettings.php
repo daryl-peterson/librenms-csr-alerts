@@ -53,6 +53,9 @@ final class PluginSettings implements SettingsHook {
             'title' => __('CSR Alerts'),
             'content_view' => 'csr-alerts::settings',
             'settings' => [
+                'databaseFields' => DatabaseSettings::display(),
+                'hasDatabaseAuth' => isset($settings['database_auth']),
+                'databaseStatus' => OutageDatabase::status(),
                 'dependencies' => self::dependencies($settings),
                 'author' => $package['authors'][0],
                 'sourceUrl' => $package['homepage'],

@@ -3,6 +3,10 @@
 namespace DRP\CsrAlerts\Tests;
 
 use App\Models\User;
+use DRP\CsrAlerts\{DatabaseSettings, SettingsController};
+use DRP\CsrAlerts\{DatabaseCommand, DatabaseUpgradeController, OutageDatabase, RequireOutageDatabase, UpgradeCommand};
+use Illuminate\Support\Facades\{Cache, Process, Schema};
+use Symfony\Component\Console\Tester\CommandTester;
 use DRP\CsrAlerts\{AlertTotalsController, BulletinWidget, Outage, OutageController, PluginMenu, PluginProvider, PluginSettings};
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
@@ -43,6 +47,8 @@ final class PluginTest extends TestCase
         Facade::setFacadeApplication($app);
         $app->instance('config', new Repository([
             'app' => ['locale' => 'en', 'fallback_locale' => 'en', 'timezone' => 'UTC'],
+            'csr-alerts' => ['connection' => ['driver' => 'sqlite', 'database' => ':memory:']],
+            'cache' => ['default' => 'array', 'stores' => ['array' => ['driver' => 'array']]],
             'database' => ['default' => 'test', 'connections' => [
                 'test' => ['driver' => 'sqlite', 'database' => ':memory:'],
             ]],
@@ -53,6 +59,7 @@ final class PluginTest extends TestCase
         foreach ([
             \Illuminate\Filesystem\FilesystemServiceProvider::class,
             \Illuminate\Database\DatabaseServiceProvider::class,
+            \Illuminate\Cache\CacheServiceProvider::class,
             \Illuminate\Translation\TranslationServiceProvider::class,
             \Illuminate\Validation\ValidationServiceProvider::class,
             \Illuminate\View\ViewServiceProvider::class,
@@ -69,12 +76,15 @@ final class PluginTest extends TestCase
         $app->instance(PluginManagerInterface::class, $this->plugins);
         $app->register(PluginProvider::class);
         $app->boot();
+        $app['router']->get('plugin/settings/{plugin}', fn () => 'Settings')->name('plugin.settings');
         $app['router']->getRoutes()->refreshNameLookups();
-        (require $app->basePath(self::MIGRATION))->up();
+        self::assertSame(':memory:', DB::connection('csr_alerts')->getDatabaseName());
+        self::assertSame(OutageDatabase::Ready, OutageDatabase::upgrade());
     }
 
     protected function tearDown(): void
     {
+        DB::disconnect('csr_alerts');
         DB::disconnect();
         Facade::clearResolvedInstances();
         $this->app->flush();
@@ -83,7 +93,7 @@ final class PluginTest extends TestCase
     public function testMigrationCanBeRolledBackAndReappliedInMemory(): void
     {
         self::assertSame(':memory:', DB::connection()->getDatabaseName());
-        $schema = DB::connection()->getSchemaBuilder();
+        $schema = DB::connection('csr_alerts')->getSchemaBuilder();
         $migration = require $this->app->basePath(self::MIGRATION);
         $migration->down();
         self::assertFalse($schema->hasTable('csr_outages'));
@@ -253,5 +263,208 @@ final class PluginTest extends TestCase
         self::assertSame($expected, $cities['CARLTON, TX']['total']);
         self::assertSame(['in' => '1,2'], $cities['CARLTON, TX']['filter']);
         self::assertSame($hide ? ['unreachable' => ['eq' => 0]] : [], $view['faultFilters']);
+    }
+
+    private function freshTarget(): void
+    {
+        DB::purge('csr_alerts');
+        self::assertSame(OutageDatabase::Pending, OutageDatabase::status());
+    }
+
+    public function testReadOnlyCheckAndUpgrade(): void
+    {
+        $this->freshTarget();
+        $controller = new DatabaseUpgradeController($this->plugins);
+        $controller->check();
+        self::assertStringContainsString('read only', session('csr_error'));
+        self::assertFalse(Schema::connection('csr_alerts')->hasTable('csr_alerts_migrations'));
+        self::assertFalse(Schema::hasTable('csr_outages'));
+        self::assertStringContainsString('upgrade', (new BulletinWidget($this->plugins))->getView($this->request()));
+        $guard = new RequireOutageDatabase();
+        $redirect = $guard->handle($this->request(), fn () => self::fail('Should redirect'));
+        self::assertStringContainsString('plugin/settings/csr-alerts', $redirect->getTargetUrl());
+        $controller->upgrade();
+        self::assertSame(OutageDatabase::Ready, OutageDatabase::status());
+        self::assertSame(OutageDatabase::Ready, OutageDatabase::upgrade());
+        self::assertSame('ok', $guard->handle($this->request(), fn () => new \Illuminate\Http\Response('ok'))->getContent());
+        self::assertFalse(Schema::hasTable('csr_outages'));
+        self::assertFalse(Schema::hasTable('csr_alerts_migrations'));
+    }
+
+    public function testImportsLegacyBulletinsOnceAndLeavesOtherPluginTablesAlone(): void
+    {
+        $this->freshTarget();
+        DB::connection('csr_alerts')->statement('CREATE TABLE device_backup_runs (id INTEGER)');
+        DB::connection('csr_alerts')->table('device_backup_runs')->insert(['id' => 42]);
+        DB::statement('CREATE TABLE csr_outages (id INTEGER, area TEXT, severity TEXT, message TEXT, starts_at TEXT,
+            estimated_end TEXT, resolved_at TEXT, updated_by TEXT, revision INTEGER, created_at TEXT, updated_at TEXT)');
+        foreach ([1, 2] as $id) {
+            DB::table('csr_outages')->insert($this->fields() + [
+                'id' => $id, 'updated_by' => 'Legacy', 'revision' => 4,
+                'resolved_at' => $id === 1 ? null : now(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        self::assertSame(OutageDatabase::Ready, OutageDatabase::upgrade());
+        self::assertSame('test', DB::getDefaultConnection());
+        self::assertSame(2, Outage::count());
+        self::assertSame(4, Outage::active()->sole()->revision);
+        self::assertSame(2, Outage::whereNotNull('resolved_at')->sole()->id);
+        Outage::whereKey(1)->update(['message' => 'Newer']);
+        self::assertSame(OutageDatabase::Ready, OutageDatabase::upgrade());
+        self::assertSame('Newer', Outage::find(1)->message);
+        self::assertSame('Fiber repair <script>', DB::table('csr_outages')->find(1)->message);
+        self::assertSame(42, DB::connection('csr_alerts')->table('device_backup_runs')->value('id'));
+    }
+
+    public function testMissingTableAfterMigrationIsNotSilentlyRecreated(): void
+    {
+        Schema::connection('csr_alerts')->drop('csr_outages');
+        self::assertSame(OutageDatabase::Inconsistent, OutageDatabase::upgrade());
+        self::assertFalse(Schema::connection('csr_alerts')->hasTable('csr_outages'));
+    }
+
+    public function testBusyLockAndUnavailableConnection(): void
+    {
+        $this->freshTarget();
+        $lock = Cache::lock('csr-alerts:database-upgrade', 60);
+        $lock->get();
+        self::assertSame(OutageDatabase::Busy, OutageDatabase::upgrade());
+        $lock->release();
+        config(['database.connections.csr_alerts.database' => null]);
+        self::assertSame(OutageDatabase::Missing, OutageDatabase::status());
+        DB::purge('csr_alerts');
+        config(['database.connections.csr_alerts' => ['driver' => 'invalid', 'database' => 'plugin_db', 'username' => 'user']]);
+        self::assertSame(OutageDatabase::Unavailable, OutageDatabase::status());
+    }
+
+    public function testDatabaseControlsAreAdminOnly(): void
+    {
+        foreach (['credentials', 'dependencies', 'test', 'upgrade'] as $name) {
+            $route = $this->app['router']->getRoutes()->getByName('csr.database.' . $name);
+            self::assertContains('can:plugin.admin', $route->middleware());
+            self::assertSame(['POST'], $route->methods());
+        }
+        $this->allowed = false;
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        (new DatabaseUpgradeController($this->plugins))->upgrade();
+    }
+
+    public function testSavedLoginIsEncryptedAndDependencyChangesPreserveIt(): void
+    {
+        $this->app->instance('encrypter', new \Illuminate\Encryption\Encrypter(random_bytes(32), 'AES-256-CBC'));
+        DB::statement('CREATE TABLE plugins (plugin_id INTEGER PRIMARY KEY, plugin_name TEXT, version INTEGER, settings TEXT)');
+        DB::table('plugins')->insert(['plugin_name' => 'csr-alerts', 'version' => 2, 'settings' => '{"hide_unreachable":false}']);
+        $controller = new SettingsController($this->plugins);
+        $login = ['host' => 'localhost', 'database' => 'plugin_db', 'port' => 3306, 'username' => 'csr', 'password' => 'test-only-secret'];
+        // The probe uses a real in-memory connection, never a network endpoint.
+        config(['csr-alerts.connection.driver' => 'fakeprobe']);
+        DB::extend('fakeprobe', fn () => new \Illuminate\Database\SQLiteConnection(new \PDO('sqlite::memory:'), ':memory:', '', ['name' => 'csr_alerts_probe']));
+        $controller->credentials($this->request($login));
+        $stored = json_decode(DB::table('plugins')->value('settings'), true);
+        self::assertFalse($stored['hide_unreachable']);
+        self::assertArrayHasKey('database_auth', $stored);
+        self::assertStringNotContainsString($login['password'], $stored['database_auth']);
+        $controller->dependencies($this->request(['settings' => ['respect_dependencies' => '0', 'hide_unreachable' => '1']]));
+        $updated = json_decode(DB::table('plugins')->value('settings'), true);
+        self::assertSame($stored['database_auth'], $updated['database_auth']);
+        self::assertTrue($updated['hide_unreachable']);
+        DatabaseSettings::configure($updated);
+        self::assertSame('csr', DatabaseSettings::display()['username']);
+        self::assertArrayNotHasKey('password', DatabaseSettings::display());
+        config(['csr-alerts.connection.driver' => 'invalid']);
+        $controller->credentials($this->request($login));
+        self::assertSame($updated, json_decode(DB::table('plugins')->value('settings'), true));
+    }
+
+    public function testMigrationCommandAndCheckMode(): void
+    {
+        $this->freshTarget();
+        $command = new DatabaseCommand();
+        $command->setLaravel($this->app);
+        $tester = new CommandTester($command);
+        self::assertSame(1, $tester->execute(['--check' => true]));
+        self::assertSame(OutageDatabase::Pending, OutageDatabase::status());
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame(0, $tester->execute(['--check' => true]));
+    }
+
+    public function testUpgradeExecutesFreshProcessesInOrder(): void
+    {
+        Process::fake();
+        $command = new UpgradeCommand();
+        $command->setLaravel($this->app);
+        self::assertSame(0, (new CommandTester($command))->execute([]));
+        Process::assertRanInOrder([
+            fn ($process) => $process->command[2] === 'plugin:add',
+            fn ($process) => $process->command[2] === 'route:clear',
+            fn ($process) => $process->command[2] === 'csr-alerts:migrate',
+        ]);
+    }
+
+    public function testDailyUpgradeSkipsDryRunsFailuresAndScopedCommands(): void
+    {
+        $this->freshTarget();
+        $finish = function (array $args, int $exit = 0) {
+            $this->app['events']->dispatch(new \Illuminate\Console\Events\CommandFinished(
+                'migrate',
+                new \Symfony\Component\Console\Input\ArgvInput(['lnms', 'migrate', '--force', '--no-interaction', ...$args]),
+                new \Symfony\Component\Console\Output\BufferedOutput(),
+                $exit
+            ));
+        };
+        $finish(['--pretend']);
+        $finish(['--path=other-plugin']);
+        $finish([], 1);
+        self::assertSame(OutageDatabase::Pending, OutageDatabase::status());
+        $finish([]);
+        self::assertSame(OutageDatabase::Ready, OutageDatabase::status());
+        self::assertFalse(Schema::hasTable('csr_outages'));
+    }
+
+    public function testConflictRollsBackImportAndKeepsItPending(): void
+    {
+        $db = DB::connection('csr_alerts');
+        $db->table('csr_alerts_migrations')->where('migration', 'like', '%import_csr_outages')->delete();
+        (new OutageController($this->plugins))->save($this->request($this->fields()));
+        DB::statement('CREATE TABLE csr_outages (id INTEGER, area TEXT, severity TEXT, message TEXT, starts_at TEXT,
+            estimated_end TEXT, resolved_at TEXT, updated_by TEXT, revision INTEGER, created_at TEXT, updated_at TEXT)');
+        DB::table('csr_outages')->insert(['id' => 1, 'message' => 'Conflict']);
+        try {
+            OutageDatabase::upgrade();
+            self::fail('Overwrite should have been blocked');
+        } catch (\RuntimeException $exception) {
+            self::assertStringContainsString('Conflicting CSR outage IDs', $exception->getMessage());
+        }
+        self::assertSame('test', DB::getDefaultConnection());
+        self::assertSame(OutageDatabase::Pending, OutageDatabase::status());
+        self::assertSame('Fiber repair <script>', Outage::sole()->message);
+    }
+
+    public function testUpgradeStopsAfterPackageFailure(): void
+    {
+        Process::fake(fn () => Process::result(exitCode: 1));
+        $command = new UpgradeCommand();
+        $command->setLaravel($this->app);
+        self::assertSame(1, (new CommandTester($command))->execute([]));
+        Process::assertRanInOrder([fn ($process) => $process->command[2] === 'plugin:add']);
+    }
+
+    public function testSettingsOnlyOfferUpgradeWhenNeeded(): void
+    {
+        $this->freshTarget();
+        $render = function () {
+            $data = (new PluginSettings())->handle();
+
+            return view('csr-alerts::database', $data['settings'])->render();
+        };
+        $html = $render();
+        self::assertStringContainsString('Run Database Upgrade', $html);
+        self::assertStringContainsString('Test Migrations', $html);
+        self::assertStringContainsString('Test and Save Settings', $html);
+        self::assertSame(OutageDatabase::Pending, OutageDatabase::status());
+        OutageDatabase::upgrade();
+        self::assertStringNotContainsString('Run Database Upgrade', $render());
+        self::assertStringContainsString('Test Migrations', $render());
+        self::assertSame('Active Outage Bulletins', __('widgets.csr-outage-bulletins.title'));
     }
 }

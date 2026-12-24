@@ -27,9 +27,13 @@
                         <li><a href="{{ $sourceUrl }}">{{ __('Source on GitHub') }}</a></li>
                         <li><a href="{{ $sponsorUrl }}">{{ __('GitHub Sponsors') }}</a></li>
                     </ul>
-                    <p>{{ __('On the dashboard, choose Edit Dashboard → Add Widgets → Alert Totals by Location.') }}</p>
+                    <p>{{ __('Choose Edit Dashboard → Add Widgets to add Active Outage Bulletins or Alert Totals by Location.') }}</p>
                     <p style="margin-bottom: 0;">{{ __('Use the widget settings to change its refresh interval.') }}</p>
                 </div>
+            </section>
+            <section class="panel panel-default">
+                <div class="panel-heading"><h2 class="panel-title">{{ __('Plugin database') }}</h2></div>
+                <div class="panel-body">@include('csr-alerts::database')</div>
             </section>
             <section class="panel panel-default">
                 <div class="panel-heading">
@@ -37,7 +41,7 @@
                 </div>
                 <div class="panel-body">
                     <p>{{ __('A child device is unreachable when all its configured parents are down. Devices without parents are always included.') }}</p>
-                    <form method="post" action="{{ route('plugin.update', ['plugin' => 'csr-alerts']) }}">
+                    <form method="post" action="{{ route('csr.database.dependencies') }}">
                         @csrf
                         @foreach ([
                             'respect_dependencies' => __('Respect device dependencies in dashboard totals'),

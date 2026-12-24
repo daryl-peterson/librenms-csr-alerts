@@ -19,7 +19,15 @@ use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
  */
 final class PluginProvider extends ServiceProvider {
     public const NAME = 'csr-alerts';
-    public const VERSION = '0.3.0';
+    public const VERSION = '0.3.1';
+
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__ . '/../config/csr-alerts.php', 'csr-alerts');
+        config([
+            'csr-alerts.source' => config('database.default'),
+        ]);
+    }
 
     /**
      * Boot the plugin.
@@ -31,7 +39,17 @@ final class PluginProvider extends ServiceProvider {
         $plugins->publishHook(self::NAME, MenuEntryHook::class, PluginMenu::class);
         $plugins->publishHook(self::NAME, SettingsHook::class, PluginSettings::class);
 
-        $this->loadMigrationsFrom(__DIR__ . "/../database/migrations");
+        DatabaseSettings::configure($plugins->getSettings(self::NAME));
+        // Adding lines marks the entire group as loaded. Preserve LibreNMS's built-in titles first.
+        $this->app['translator']->load('*', 'widgets', $this->app->getLocale());
+        $this->app['translator']->addLines([
+            'widgets.csr-outage-bulletins.title' => __('Active Outage Bulletins'),
+            'widgets.csr-alert-totals.title' => __('Alert Totals by Location'),
+        ], $this->app->getLocale());
+        if ($this->app->runningInConsole()) {
+            $this->commands([UpgradeCommand::class, DatabaseCommand::class]);
+            $this->app['events']->listen(\Illuminate\Console\Events\CommandFinished::class, AfterCoreMigration::class);
+        }
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'csr-alerts');
         $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
     }

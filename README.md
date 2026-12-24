@@ -1,4 +1,4 @@
-# LibreNMS CSR Alerts v0.3.0
+# LibreNMS CSR Alerts v0.3.1
 
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/daryl-peterson) [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/daryl.peterson)
 
@@ -13,35 +13,52 @@ CSR Alerts gives customer service teams a dashboard for answering two questions.
 
 ## Install or upgrade
 
-Version 0.3.0 adds outage management, resolved history and the **Active Outage Bulletins** widget. It requires a new database table. Existing location widgets can stay on the dashboard.
+Version 0.3.1 uses the **existing shared plugin database** used by Device Backups. CSR Alerts owns two tables there, `csr_outages` and `csr_alerts_migrations`. Location totals still read LibreNMS data. Device Backups does not need to be installed.
 
 ### Requirements
 
-- PHP 8.4 or later in the 8.x series and `librenms/plugin-interfaces` 1.x.
-- A LibreNMS installation with the `AlertFault` model and its `unreachable` filter. The plugin targets LibreNMS 26.11.
-- Access to the account that owns and updates LibreNMS. Run the commands as that account and adjust `/opt/librenms` if necessary.
+- PHP 8.4 or later in the 8.x series, PDO MySQL and `librenms/plugin-interfaces` 1.x.
+- LibreNMS with the `AlertFault` model and its `unreachable` filter. The plugin targets LibreNMS 26.11.
+- An existing MySQL or MariaDB plugin database with a different name from the core LibreNMS database. Use the same host, port and database as Device Backups. The CSR Alerts account needs to read and write its own tables and create tables and indexes during setup. It does not need access to backup contents.
+- Run commands as the LibreNMS service account. Adjust `/opt/librenms` for your installation.
 
-### Packagist installation and upgrades from 0.2.x
+### First install or upgrade from 0.2.x or 0.3.0
 
-Check that [Packagist](https://packagist.org/packages/daryl-peterson/librenms-csr-alerts) lists v0.3.0 or a later 0.3.x release. For a fresh install or an upgrade from 0.2.x, use the same commands. Specifying `^0.3.0` lets Composer select compatible 0.3.x releases even if the previous installation was pinned to 0.2.x.
-
-```bash
-cd /opt/librenms
-./lnms plugin:add daryl-peterson/librenms-csr-alerts '^0.3.0'
-composer show daryl-peterson/librenms-csr-alerts
-```
-
-Confirm that the installed version is 0.3.x before continuing. If Composer reports `dev-main` from a local path, see [Local development](#local-development).
+Back up both databases and pause bulletin edits during the upgrade. Confirm [Packagist](https://packagist.org/packages/daryl-peterson/librenms-csr-alerts) lists v0.3.1 or a later compatible release. Earlier versions do not have the new upgrade command.
 
 ```bash
 cd /opt/librenms
-php artisan migrate --path=vendor/daryl-peterson/librenms-csr-alerts/database/migrations --force
-./lnms route:clear
+./lnms plugin:add daryl-peterson/librenms-csr-alerts '^0.3.1' && ./lnms route:clear
 ```
 
-The migration command runs only this plugin's pending migrations. It creates `csr_outages` on first use. If LibreNMS already applied it, “Nothing to migrate” is expected.
+Confirm `csr-alerts` is enabled under **Plugins → Plugin Admin**. Open **Plugins → CSR Alerts → Plugin → Plugin database** as a plugin administrator.
 
-Open **Plugins → Plugin Admin** and confirm that `csr-alerts` is enabled. As a plugin administrator, open **Plugins → CSR Alerts → Active Outages** to verify the page loads.
+1. Check **Database authentication**. By default CSR Alerts reads `PLUGIN_DB_HOST`, `PLUGIN_DB_PORT`, `PLUGIN_DB_DATABASE`, `PLUGIN_DB_USERNAME` and `PLUGIN_DB_PASSWORD` from the LibreNMS environment. It does not copy credentials saved in Device Backups.
+2. To use a separate login, enter the shared host, port, database name, CSR Alerts username and password. Select **Test and Save Settings**. A failed connection leaves the previous login unchanged. Saved connection details are encrypted with the LibreNMS application key. Keep that key backed up. Use HTTPS when submitting credentials.
+3. Select **Test Migrations**. This checks connectivity, migration history and table structure without changing the schema or copying records. It cannot prove the account has permission to create tables.
+4. If prompted, select **Run Database Upgrade**. This applies only pending CSR Alerts migrations. Test again to confirm the database is up to date. The upgrade button disappears when the check passes.
+5. Verify **Active Outages** and **History** before resuming edits. The first migration from 0.3.0 copies active and resolved records, preserving IDs and revisions. It retains the original LibreNMS table as a snapshot. Later edits are written only to the plugin database.
+
+Do not use the old 0.3.0 `artisan migrate --path` instructions. For a configured installation, the CLI equivalents are below. The check returns a nonzero exit status unless the database is ready.
+
+```bash
+cd /opt/librenms
+./lnms csr-alerts:migrate --check
+./lnms csr-alerts:migrate
+./lnms csr-alerts:migrate --check
+```
+
+### Future Packagist updates
+
+From v0.3.1 onward, run this command from the LibreNMS directory.
+
+```bash
+./lnms csr-alerts:upgrade
+```
+
+It requests a compatible 0.3.x release, clears the route cache and runs CSR Alerts migrations in a fresh process. If the package update fails, the command stops. If only the migration fails, correct the connection or permissions and retry `./lnms csr-alerts:migrate`.
+
+The standard LibreNMS daily update also checks pending CSR Alerts migrations after a successful, unscoped `migrate --force --no-interaction` while the plugin is enabled. A direct Composer update or `plugin:add` alone does not perform this step. Normal page views never run migrations.
 
 ## Set up a dashboard
 
@@ -112,13 +129,16 @@ Keep both settings aligned and select **Save settings**. These options affect lo
 | --- | --- |
 | CSR Alerts is missing from the Plugins menu | Confirm the plugin is enabled and your account has `plugin.admin`. Dashboard viewers do not need this permission. |
 | Active Outage Bulletins is missing from Add Widgets | Check the installed version, clear the route cache using the installation command and reload the dashboard editor. |
-| LibreNMS reports a missing `csr_outages` table | Run the plugin migration from the installation section. If the migration directory is missing, verify the installed package version first. |
+| The widget requests an upgrade | Open **Plugin database → Test Migrations**. Confirm the selected database before using **Run Database Upgrade**. |
+| Database connection fails | Check the shared database name, credentials and grants. A saved CSR login overrides environment defaults. Re-enter the password if the application key changed. |
+| Migration history disagrees with the table, or import reports conflicting IDs | Stop and compare both databases with your backups. The upgrade will not overwrite conflicting records. Avoid deleting migration history or dropping tables. |
+| Another upgrade is running | Wait for it to finish, then test migrations again. |
 | A bulletin remains after service returns | Resolve it manually in **Active Outages**, then wait for the next widget refresh. |
 | Child faults still appear | Check the parent relationships, each parent's current state and both dependency settings. |
 
 ## Remove
 
-Remove both widgets from any dashboards that use them. Run the following commands to uninstall the package. The `csr_outages` table and its history remain in the database.
+Remove both widgets from any dashboards that use them. Run the following commands to uninstall the package. Both CSR tables remain in the shared database. Keep them when reinstalling. Do not delete the shared database.
 
 ```bash
 cd /opt/librenms
@@ -134,11 +154,11 @@ Use this alternative installation only when working on the plugin source. Run it
 composer config --global repositories.librenms-csr-alerts path "$PWD"
 cd /opt/librenms
 ./lnms plugin:add daryl-peterson/librenms-csr-alerts dev-main
-php artisan migrate --path=vendor/daryl-peterson/librenms-csr-alerts/database/migrations --force
 ./lnms route:clear
+./lnms csr-alerts:migrate
 ```
 
-Composer normally symlinks the checkout into the LibreNMS vendor directory. The path repository applies to all Composer projects for this account. To switch back to Packagist, follow the removal steps above, then remove the local repository override before installing from Packagist again.
+For later local updates, pull the checkout, clear the route cache and run `./lnms csr-alerts:migrate`. The Packagist upgrade command refuses a symlinked checkout. Composer normally symlinks the checkout into the LibreNMS vendor directory. The path repository applies to all Composer projects for this account. To switch back to Packagist, follow the removal steps above, then remove the local repository override before installing from Packagist again.
 
 ```bash
 composer config --global --unset repositories.librenms-csr-alerts
@@ -153,7 +173,7 @@ composer install
 vendor/bin/phpunit --testsuite unit
 ```
 
-The full suite loads classes from a LibreNMS checkout with its Composer dependencies installed. It defaults to `/opt/librenms`. Set `LIBRENMS_ROOT` if your checkout lives elsewhere. Feature tests use a separate Laravel application and an in-memory SQLite database. They do not need a running web server or access to your LibreNMS database.
+The full suite loads classes from a LibreNMS checkout with its Composer dependencies installed. It defaults to `/opt/librenms`. Set `LIBRENMS_ROOT` if your checkout lives elsewhere. Feature tests use a separate Laravel application and two independent in-memory SQLite databases. They do not need a running web server or access to your live databases.
 
 ```bash
 composer test
