@@ -1,4 +1,4 @@
-# LibreNMS CSR Alerts v0.2.0
+# LibreNMS CSR Alerts v0.2.1
 
 **Alert Totals by Location** shows an alphabetized button for each city and state with at least one device the viewer can access. Each label starts with the number of open alerts, followed by the location name. Green buttons indicate zero open alerts, and red buttons indicate one or more. Select a button to open the LibreNMS alerts page filtered to all accessible locations in that group. ZIP codes and site details after the state are ignored. Unrecognized locations keep their original labels. The widget refreshes every 60 seconds by default. Use the widget settings to change the interval.
 
@@ -40,3 +40,7 @@ composer config --global --unset repositories.librenms-csr-alerts
 ## Support
 
 If CSR Alerts helps your team, you can support its development. [GitHub Sponsors](https://github.com/sponsors/daryl-peterson) · [Buy Me a Coffee](https://buymeacoffee.com/daryl.peterson)
+
+## License
+
+Copyright (c) 2026 Daryl Peterson. Licensed under the [MIT License](LICENSE).
