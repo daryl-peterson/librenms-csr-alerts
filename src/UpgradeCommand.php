@@ -22,7 +22,7 @@ final class UpgradeCommand extends Command
 
         // Reload the newly installed provider, routes and migrations in fresh processes.
         foreach ([
-            ['plugin:add', $package, '^0.3.1'],
+            ['plugin:add', $package, '^' . PluginProvider::VERSION],
             ['route:clear'],
             ['csr-alerts:migrate'],
         ] as $args) {

@@ -333,7 +333,7 @@ final class PluginTest extends TestCase
         config(['database.connections.csr_alerts.database' => null]);
         self::assertSame(OutageDatabase::Missing, OutageDatabase::status());
         DB::purge('csr_alerts');
-        config(['database.connections.csr_alerts' => ['driver' => 'invalid', 'database' => 'plugin_db', 'username' => 'user']]);
+        config(['database.connections.csr_alerts' => ['driver' => 'invalid', 'database' => 'librenms_plugin_db', 'username' => 'user']]);
         self::assertSame(OutageDatabase::Unavailable, OutageDatabase::status());
     }
 
@@ -355,7 +355,7 @@ final class PluginTest extends TestCase
         DB::statement('CREATE TABLE plugins (plugin_id INTEGER PRIMARY KEY, plugin_name TEXT, version INTEGER, settings TEXT)');
         DB::table('plugins')->insert(['plugin_name' => 'csr-alerts', 'version' => 2, 'settings' => '{"hide_unreachable":false}']);
         $controller = new SettingsController($this->plugins);
-        $login = ['host' => 'localhost', 'database' => 'plugin_db', 'port' => 3306, 'username' => 'csr', 'password' => 'test-only-secret'];
+        $login = ['host' => 'localhost', 'database' => 'librenms_plugin_db', 'port' => 3306, 'username' => 'csr', 'password' => 'test-only-secret'];
         // The probe uses a real in-memory connection, never a network endpoint.
         config(['csr-alerts.connection.driver' => 'fakeprobe']);
         DB::extend('fakeprobe', fn () => new \Illuminate\Database\SQLiteConnection(new \PDO('sqlite::memory:'), ':memory:', '', ['name' => 'csr_alerts_probe']));
