@@ -19,6 +19,7 @@ use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
  */
 final class PluginProvider extends ServiceProvider {
     public const NAME = 'csr-alerts';
+    public const VERSION = '0.2.0';
 
     public function boot(PluginManagerInterface $plugins): void {
         $plugins->publishHook(self::NAME, MenuEntryHook::class, PluginMenu::class);

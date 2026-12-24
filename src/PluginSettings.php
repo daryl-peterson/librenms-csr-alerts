@@ -2,7 +2,6 @@
 
 namespace DRP\CsrAlerts;
 
-use Composer\InstalledVersions;
 use Illuminate\Support\Facades\Gate;
 use LibreNMS\Interfaces\Plugins\Hooks\SettingsHook;
 
@@ -33,7 +32,7 @@ final class PluginSettings implements SettingsHook
                 'dependencies' => self::dependencies($settings),
                 'author' => $package['authors'][0],
                 'sourceUrl' => $package['homepage'],
-                'version' => InstalledVersions::getPrettyVersion($package['name']) ?? __('Unknown'),
+                'version' => PluginProvider::VERSION,
                 'sponsorUrl' => $funding['github'],
                 'coffeeUrl' => $funding['other'],
             ],
